@@ -1,0 +1,14 @@
+package com.tola.rupp.kh.store.SkinCareStore.Repository;
+
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
+import org.jspecify.annotations.NonNull;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface CategoryRepository extends JpaRepository<Category, UUID> {
+    List<Category> findByActive(Boolean active);
+    Optional<Category> findByName(String name);
+}

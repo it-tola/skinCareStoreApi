@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skinCareStore-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: skin_care_store
+      POSTGRES_USER: skinCareStore
+      POSTGRES_PASSWORD: skinCareStore
+    ports:
+      - "14333:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  pgAdmin:
+    image: dpage/pgadmin4
+    container_name: skinCareStore-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: skinCareStore@gmail.com
+      PGADMIN_DEFAULT_PASSWORD: skinCareStore
+    ports:
+      - "8090:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+
+  backend:
+    build: .
+    container_name: skinCareStore-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/skin_care_store
+      DB_USER: skinCareStore
+      DB_PASSWORD: skinCareStore
+    depends_on:
+      - postgres
+
+volumes:
+  pg_data:
+  pgadmin_data:

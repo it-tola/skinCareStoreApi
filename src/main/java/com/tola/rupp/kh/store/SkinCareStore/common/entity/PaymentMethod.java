@@ -1,0 +1,26 @@
+package com.tola.rupp.kh.store.SkinCareStore.common.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.UUID;
+
+@Entity
+@Table(name = "tbl_payment_methods")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class PaymentMethod {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "payment_method_id")
+    private UUID id;
+
+    @Column(nullable = false)
+    private String name;
+
+    private Boolean active;
+}
