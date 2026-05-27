@@ -1,0 +1,27 @@
+package com.tola.rupp.kh.store.SkinCareStore.common.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.UUID;
+
+@Entity
+@Table(name = "tbl_product_images")
+@Getter
+@Setter
+public class ProductImage extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "product_image_id")
+    private UUID id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
+    private Product product;
+
+    @Column(nullable = false)
+    private String imageUrl;
+
+    private Integer sortOrder = 0;
+}

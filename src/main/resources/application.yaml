@@ -1,3 +1,28 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api/v1
+
+app:
+  cors:
+    allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173}
+
 spring:
-  application:
-    name: SkinCareStore
+  datasource:
+    url: jdbc:postgresql://localhost:14333/skin_care_store
+    username: skinCareStore
+    password: skinCareStore
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  packages-to-scan: com.tola.rupp.kh.store.SkinCareStore

@@ -1,0 +1,70 @@
+package com.tola.rupp.kh.store.SkinCareStore.controller;
+
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.CategoryMapper;
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
+import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.CategoryDto;
+import com.tola.rupp.kh.store.SkinCareStore.service.CategoryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/category")
+@RequiredArgsConstructor
+public class CategoryController {
+    private final CategoryService categoryService;
+
+    @PostMapping
+    public ResponseEntity<SingleResponse<CategoryDto>> create(@RequestBody @Validated CategoryDto categoryDto){
+        Category request = CategoryMapper.INSTANCE.toRequest(categoryDto);
+        request = categoryService.create(request);
+        CategoryDto response = CategoryMapper.INSTANCE.toResponse(request);
+
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Category is created",response));
+    }
+
+    @GetMapping
+    public ResponseEntity<SingleResponse<CategoryDto>> retrievedData(Boolean status){
+        List<Category> byStatus = categoryService.findByActive(status == true);
+        CategoryDto response = CategoryMapper.INSTANCE.toResponse((Category) byStatus);
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Category is retrieved",response));
+    }
+
+    @GetMapping("{id}")
+    public ResponseEntity<SingleResponse<Optional<CategoryDto>>> findById(@PathVariable UUID id){
+        Optional<Category> category = categoryService.findById(id);
+        CategoryDto response = CategoryMapper.INSTANCE.toResponse(category.get());
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Retrieved By id Successfully", Optional.ofNullable(response)));
+    }
+
+    @PutMapping("{id}")
+    public ResponseEntity<SingleResponse<CategoryDto>> update(@PathVariable UUID id, @RequestBody @Validated CategoryDto categoryDto){
+        Category update = categoryService.update(id, CategoryMapper.INSTANCE.toRequest(categoryDto));
+        CategoryDto response = CategoryMapper.INSTANCE.toResponse(update);
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Category is updated successfully",response));
+    }
+
+    @PatchMapping("{id}")
+    public ResponseEntity<SingleResponse<CategoryDto>> delete(@PathVariable UUID id){
+        Category delete = categoryService.delete(id);
+        CategoryDto response = CategoryMapper.INSTANCE.toResponse(delete);
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Category is deleted successfully",response));
+    }
+
+}
