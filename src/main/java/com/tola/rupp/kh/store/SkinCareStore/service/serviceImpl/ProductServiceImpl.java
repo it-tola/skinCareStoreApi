@@ -1,16 +1,17 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
-import com.tola.rupp.kh.store.SkinCareStore.Mapper.ProductMapper;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.BrandRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.CategoryRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Brand;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
+import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -24,65 +25,166 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
+    private final ColourRepository colourRepository;
 
     @Override
+    @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public Product create(Product product) {
 
-        Category category = categoryRepository.findById(product.getCategory()
-                .getId()).orElseThrow(() -> new ResourceNotFoundException("Category not found" + product.getCategory().getId()));
+        Category category = findCategory(product);
+        Brand brand = findBrand(product);
+        Colour colour = findColour(product);
 
-        Brand brand = brandRepository.findById(product.getBrand().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Brand not found" + product.getBrand().getId()));
-
-        ProductDto productDto = ProductDto.builder()
-                .name(product.getName())
-                .slug(product.getSlug())
-                .description(product.getDescription())
-                .categoryId(category.getId())
-                .brandId(brand.getId())
-                .importPrice(product.getImportPrice())
-                .isDeleted(true)
-                .createdDate(LocalDate.now())
-                .build();
-
-        Product request = ProductMapper.INSTANCE.toRequest(productDto);
-
-        return productRepository.save(request);
+        product.setCategory(category);
+        product.setBrand(brand);
+        product.setColour(colour);
+        product.setAvailableStock(Optional.ofNullable(product.getAvailableStock()).orElse(0));
+        product.setIsActive(true);
+        product.setCreatedAt(LocalDate.now());
+        product.setUpdatedAt(LocalDate.now());
+        return productRepository.save(product);
     }
 
     @Override
-    public Optional<Product> getById(UUID id) {
+    @Transactional
+    public Optional<ProductDto> getById(UUID id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found" + id));
-        return Optional.of(product);
+
+        ProductDto build = ProductDto
+                .builder()
+                .id(product.getId())
+                .name(product.getName())
+                .availableStock(product.getAvailableStock())
+                .salePrice(product.getSalePrice())
+                .discountPrice(product.getDiscountPrice())
+                .categoryName(product.getCategory().getName())
+                .brandName(product.getBrand().getName())
+                .barcode(product.getBarcode())
+                .isActive(product.getIsActive())
+                .description(product.getDescription())
+                .thumbnail(product.getThumbnail())
+                .brandId(product.getBrand().getId())
+                .categoryId(product.getCategory().getId())
+                .colourId(product.getColour().getId())
+                .colourName(product.getColour().getName())
+                .createdDate(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .build();
+
+        return Optional.of(build);
     }
 
     @Override
+    @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public Product update(UUID id, Product product) {
 
         Product findProduct = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found" + id));
 
-        ProductDto productDto = ProductDto
-                .builder()
-                .name(product.getName())
-                .slug(product.getSlug())
-                .description(product.getDescription())
-                .salePrice(product.getSalePrice())
-                .categoryId(product.getCategory().getId())
-                .brandId(product.getBrand().getId())
-                .updatedAt(LocalDate.now())
-                .build();
+        Category category = findCategory(product);
+        Brand brand = findBrand(product);
+        Colour colour = findColour(product);
 
-        Product request = ProductMapper.INSTANCE.toRequest(productDto);
+        findProduct.setDescription(product.getDescription());
+        findProduct.setName(product.getName());
+        findProduct.setBarcode(product.getBarcode());
+        findProduct.setCategory(category);
+        findProduct.setBrand(brand);
+        findProduct.setColour(colour);
+        findProduct.setAvailableStock(Optional.ofNullable(product.getAvailableStock())
+                .orElse(findProduct.getAvailableStock()));
+        findProduct.setSalePrice(product.getSalePrice());
+        findProduct.setDiscountPrice(product.getDiscountPrice());
+        findProduct.setThumbnail(product.getThumbnail());
+        findProduct.setUpdatedAt(LocalDate.now());
 
-        return productRepository.save(request);
+        return productRepository.save(findProduct);
+
+    }
+
+    @Cacheable(
+            value = "products",
+            key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
+    @Transactional
+    public List<ProductDto> getCachedContent(Pageable pageable) {
+        return productRepository
+                .findByIsActiveTrue(pageable)
+                .map(p -> ProductDto.builder()
+                        .id(p.getId())
+                        .name(p.getName())
+                        .availableStock(p.getAvailableStock())
+                        .description(p.getDescription())
+                        .thumbnail(p.getThumbnail())
+                        .salePrice(p.getSalePrice())
+                        .barcode(p.getBarcode())
+                        .discountPrice(p.getDiscountPrice())
+                        .brandId(p.getBrand().getId())
+                        .brandName(p.getBrand().getName())
+                        .colourId(p.getColour().getId())
+                        .colourName(p.getColour().getName())
+                        .categoryId(p.getCategory().getId())
+                        .categoryName(p.getCategory().getName())
+                        .isActive(p.getIsActive())
+                        .createdDate(p.getCreatedAt())
+                        .updatedAt(p.getUpdatedAt())
+                        .build()
+                )
+                .getContent();
     }
 
     @Override
-    public List<Product> findByIsDeletedTrue(Boolean isDeleted) {
-        return productRepository.findByIsDeletedTrue(true);
+    public Page<ProductDto> getAll(Pageable pageable) {
+        long total = productRepository.countByIsActiveTrue();
+        List<ProductDto> content = getCachedContent(pageable);
+        return new PageImpl<>(content, pageable, total);
     }
 
+    @Override
+    @Transactional
+    @CacheEvict(value = "products", allEntries = true)
+    public List<Product> deleted (UUID id) {
+
+        Product product = productRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found" + id));
+
+        product.setIsActive(false);
+        productRepository.save(product);
+
+        return List.of(product);
+    }
+
+    private Category findCategory(Product product) {
+        UUID categoryId = Optional.ofNullable(product)
+                .map(Product::getCategory)
+                .map(Category::getId)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+    }
+
+    private Brand findBrand(Product product) {
+        UUID brandId = Optional.ofNullable(product)
+                .map(Product::getBrand)
+                .map(Brand::getId)
+                .orElseThrow(() -> new ResourceNotFoundException("Brand not found"));
+
+        return brandRepository.findById(brandId)
+                .orElseThrow(() -> new ResourceNotFoundException("Brand not found"));
+    }
+
+    private Colour findColour(Product product) {
+        UUID colourId = Optional.ofNullable(product)
+                .map(Product::getColour)
+                .map(Colour::getId)
+                .orElseThrow(() -> new ResourceNotFoundException("Colour not found"));
+
+        return colourRepository.findById(colourId)
+                .orElseThrow(() -> new ResourceNotFoundException("Colour not found"));
+    }
 
 }

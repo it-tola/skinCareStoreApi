@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Entity
 @Table(
-    name = "favorites",
+    name = "tbl_favorites",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uk_user_product_favorite", columnNames = {"user_id", "product_id"})},
         indexes = {@Index(name = "idx_favorite_user", columnList = "user_id"), @Index(name = "idx_favorite_product", columnList = "product_id")}

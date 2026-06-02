@@ -25,11 +25,12 @@ public class PaymentTransaction extends BaseEntity {
     @Column(nullable = false)
     private String eventType;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT",name = "request_payload")
     private String requestPayload;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT",name = "response_payload")
     private String responsePayload;
 
     private Integer httpStatus;
+
 }

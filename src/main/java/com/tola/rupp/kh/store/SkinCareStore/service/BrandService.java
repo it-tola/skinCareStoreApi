@@ -11,7 +11,7 @@ import java.util.UUID;
 public interface BrandService {
     Brand create(Brand brand);
 
-    List<Brand> findAll();
+    List<Brand> findAll(Boolean isActive);
 
     Optional<Brand> findById(@NonNull UUID id) throws ResourceNotFoundException;
 

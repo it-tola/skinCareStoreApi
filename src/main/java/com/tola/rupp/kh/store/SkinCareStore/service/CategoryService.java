@@ -1,6 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.service;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
+import com.tola.rupp.kh.store.SkinCareStore.dto.CategoryDto;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,8 @@ public interface CategoryService {
 
     Category delete(UUID id);
 
-    List<Category> findByActive(Boolean active);
+//    List<Category> findByActive(Boolean active);
+
+    List<CategoryDto> findByActive(Boolean active);
 
 }

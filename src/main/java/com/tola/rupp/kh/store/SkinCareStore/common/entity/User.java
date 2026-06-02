@@ -23,26 +23,26 @@ public class User extends BaseEntity {
     @Column(name = "user_id")
     private UUID id;
 
-    @Column(nullable = false, unique = true,length = 50)
+    @Column(nullable = false, unique = true,length = 50,name = "email")
     private String email;
 
-    @Column(nullable = false, unique = true,length = 50)
+    @Column(nullable = false, unique = true,length = 50,name = "phone_number")
     private String phoneNumber;
 
-    @Column(nullable = false)
+    @Column(nullable = false,name = "password")
     private String password;
 
-    @Column(nullable = false,length = 40)
+    @Column(nullable = false,length = 40,name = "first_name")
     private String firstName;
 
-    @Column(nullable = false,length = 40)
+    @Column(nullable = false,length = 40,name = "last_name")
     private String lastName;
 
-    @Column(nullable = false,length = 40)
+    @Column(nullable = false,length = 40,name = "gender")
     private String gender;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false,name = "user_status")
     private UserStatus status = UserStatus.ACTIVE;
 
     @ManyToMany(fetch = FetchType.EAGER)

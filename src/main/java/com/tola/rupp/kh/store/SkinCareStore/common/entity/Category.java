@@ -5,7 +5,7 @@ import lombok.*;
 
 import java.util.UUID;
 
-@Table(name = "tbl_category",indexes = {
+@Table(name = "tbl_categories",indexes = {
         @Index(name = "idx_category_slug", columnList = "slug")})
 @Entity
 @Getter
@@ -29,6 +29,4 @@ public class Category extends BaseEntity {
     @Column(nullable = false, length = 150)
     private String slug;
 
-    @Column(name = "isDeleted")
-    private Boolean active;
 }

@@ -17,7 +17,9 @@ public class Cart extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "card_id")
     private UUID id;
+
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", unique = true)
     private User user;
+
 }

@@ -12,7 +12,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Role {
+public class Role extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -21,4 +21,5 @@ public class Role {
 
     @Column(nullable = false, unique = true, length = 50)
     private String name;
+
 }

@@ -35,7 +35,7 @@ public class Payment  extends BaseEntity {
     @JoinColumn(name = "payment_method_id")
     private PaymentMethod paymentMethod;
 
-    @Column(nullable = false, precision = 12, scale = 2)
+    @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
@@ -47,8 +47,10 @@ public class Payment  extends BaseEntity {
 
     private String gatewayTransactionId;
 
+    @Column(name = "money_usd")
     private String currency = "USD";
 
+    @Column(name = "paid_date")
     private LocalDateTime paidAt;
 
     @Column(columnDefinition = "TEXT")

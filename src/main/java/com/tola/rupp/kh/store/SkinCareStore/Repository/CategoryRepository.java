@@ -9,6 +9,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
-    List<Category> findByActive(Boolean active);
+    List<Category> findByIsActive(Boolean isActive);
     Optional<Category> findByName(String name);
 }

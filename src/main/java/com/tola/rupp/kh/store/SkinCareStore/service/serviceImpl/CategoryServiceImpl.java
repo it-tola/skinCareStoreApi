@@ -1,11 +1,12 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
-import com.tola.rupp.kh.store.SkinCareStore.Mapper.CategoryMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.CategoryRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
 import com.tola.rupp.kh.store.SkinCareStore.dto.CategoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.CategoryService;
+import org.springframework.cache.annotation.Cacheable;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,8 +21,9 @@ import java.util.UUID;
 public class CategoryServiceImpl implements CategoryService {
     private final CategoryRepository categoryRepository;
     @Override
+    @Transactional
     public Category create(Category category) {
-        category.setActive(true);
+        category.setIsActive(true);
         category.setCreatedAt(LocalDate.now());
         return categoryRepository.save(category);
     }
@@ -37,22 +39,26 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public Category update(UUID id,Category category) {
+    public Category update(UUID id, Category category) {
 
-        String message = "category id not found" + id;
+        String message = "Category id not found " + id;
 
-        categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
+        Category existingCategory = categoryRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
 
-        CategoryDto categoryDto = CategoryDto.builder()
-                .description(category.getDescription())
-                .name(category.getName())
-                .slug(category.getSlug())
-                .updatedAt(LocalDate.now())
-                .build();
+        existingCategory.setName(category.getName());
+        existingCategory.setSlug(category.getSlug());
+        existingCategory.setDescription(category.getDescription());
 
-        Category request = CategoryMapper.INSTANCE.toRequest(categoryDto);
-        return categoryRepository.save(request);
+        // only update when request has value
+        if (category.getIsActive() != null) {
+            existingCategory.setIsActive(category.getIsActive());
+        }
+
+        existingCategory.setUpdatedAt(LocalDate.now());
+
+        return categoryRepository.save(existingCategory);
     }
 
     @Override
@@ -62,17 +68,42 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
 
-        category.setActive(false);
+        category.setIsActive(false);
 
         return categoryRepository.save(category);
     }
 
+//    @Override
+//    @Cacheable(value = "category", key = "'active:' + #active")
+//    public List<Category> findByActive(Boolean active) {
+//        List<Category> categories = categoryRepository.findByIsActive(true);
+//        if (categories.isEmpty()) {
+//            throw new ResourceNotFoundException("No categories found with status: " + active, HttpStatus.NOT_FOUND);
+//        }
+//        return categories;
+//    }
+
     @Override
-    public List<Category> findByActive(Boolean active) {
-        List<Category> categories = categoryRepository.findByActive(active);
+    @Cacheable(value = "category", key = "'active:' + #active")
+    public List<CategoryDto> findByActive(Boolean active) {
+        List<Category> categories = categoryRepository.findByIsActive(active);
         if (categories.isEmpty()) {
-            throw new ResourceNotFoundException("No categories found with status: " + active, HttpStatus.NOT_FOUND);
+            throw new ResourceNotFoundException(
+                    "No categories found with status: " + active, HttpStatus.NOT_FOUND
+            );
         }
-        return categories;
+        return categories
+                .stream()
+                .map(c -> CategoryDto.builder()
+                        .id(c.getId())
+                        .name(c.getName())
+                        .description(c.getDescription())
+                        .slug(c.getSlug())
+                        .createdAt(c.getCreatedAt())
+                        .updatedAt(c.getUpdatedAt())
+                        .isActive(c.getIsActive())
+                        .build()
+                )
+                .toList();
     }
 }
