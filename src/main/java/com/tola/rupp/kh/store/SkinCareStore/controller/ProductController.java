@@ -20,8 +20,10 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("product")
@@ -81,23 +83,21 @@ public class ProductController {
                 .success("Import Product Successfully", productImportHistoryMapper.toResponse(entity)));
     }
 
-//    @GetMapping
-//    public ResponseEntity<MultipleResponse<ProductDto>> retrieved(Pageable pageable) {
-//        Page<Product> products = productService.getAll(pageable);
-//        Page<ProductDto> dtoPage = products.map(ProductMapper.INSTANCE::toResponse);
-//        return ResponseEntity.ok(
-//                MultipleResponse.success(
-//                        "Retrieved successfully.", dtoPage)
-//        );
-//    }
+    @GetMapping("/search")
+    public ResponseEntity<SingleResponse<ProductDto>> getProduct(@RequestParam Map<String, String> params) {
+        List<ProductDto> product = productService.getProduct(params)
+                .stream()
+                .map(ProductMapper.INSTANCE::toResponse)
+                .toList().reversed();
+        return ResponseEntity.ok(SingleResponse.success("Find Items successfully", (ProductDto) product));
+    }
 
     @GetMapping
     public ResponseEntity<MultipleResponse<ProductDto>> retrieved(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir) {
-        Sort sort = sortDir.equalsIgnoreCase("desc")
+            @RequestParam(defaultValue = "desc") String sortDir) {Sort sort = sortDir.equalsIgnoreCase("desc")
                 ? Sort.by(sortBy).descending()
                 : Sort.by(sortBy).ascending();
 

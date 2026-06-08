@@ -10,6 +10,15 @@ server:
 app:
   cors:
     allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173}
+    allowed-methods:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+    allowed-headers:
+      - "*"
+    allow-credentials: true
+    max-age: 3600
 
 spring:
   datasource:
@@ -51,3 +60,13 @@ springdoc:
     path: /v3/api-docs
     enabled: true
   packages-to-scan: com.tola.rupp.kh.store.SkinCareStore
+jwt:
+  secret: ${JWT_SECRET:change-me-to-a-long-secret-before-production}
+  access-expiration: ${JWT_ACCESS_EXPIRATION:900000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+  channel: ${TWILIO_VERIFY_CHANNEL:sms}
+  mock-mode: ${TWILIO_MOCK_MODE:true}

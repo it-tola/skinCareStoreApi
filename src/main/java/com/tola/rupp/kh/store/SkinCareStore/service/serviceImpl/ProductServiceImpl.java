@@ -1,10 +1,14 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
+import com.tola.rupp.kh.store.SkinCareStore.specification.ProductFitter;
+import com.tola.rupp.kh.store.SkinCareStore.specification.ProductSpecification;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -14,10 +18,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,15 +35,18 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
+    @Auditable(actions = AuditActions.CREATE,
+    module = "PRODUCT",
+    description = "Created Product")
     public Product create(Product product) {
 
         Category category = findCategory(product);
         Brand brand = findBrand(product);
-        Colour colour = findColour(product);
+        List<Colour> colours = findColours(product);
 
         product.setCategory(category);
         product.setBrand(brand);
-        product.setColour(colour);
+        product.setColours(colours);
         product.setAvailableStock(Optional.ofNullable(product.getAvailableStock()).orElse(0));
         product.setIsActive(true);
         product.setCreatedAt(LocalDate.now());
@@ -67,8 +75,8 @@ public class ProductServiceImpl implements ProductService {
                 .thumbnail(product.getThumbnail())
                 .brandId(product.getBrand().getId())
                 .categoryId(product.getCategory().getId())
-                .colourId(product.getColour().getId())
-                .colourName(product.getColour().getName())
+                .colourIds(mapColourIds(product))
+                .colourNames(mapColourNames(product))
                 .createdDate(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())
                 .build();
@@ -86,14 +94,14 @@ public class ProductServiceImpl implements ProductService {
 
         Category category = findCategory(product);
         Brand brand = findBrand(product);
-        Colour colour = findColour(product);
+        List<Colour> colours = findColours(product);
 
         findProduct.setDescription(product.getDescription());
         findProduct.setName(product.getName());
         findProduct.setBarcode(product.getBarcode());
         findProduct.setCategory(category);
         findProduct.setBrand(brand);
-        findProduct.setColour(colour);
+        findProduct.setColours(colours);
         findProduct.setAvailableStock(Optional.ofNullable(product.getAvailableStock())
                 .orElse(findProduct.getAvailableStock()));
         findProduct.setSalePrice(product.getSalePrice());
@@ -123,8 +131,8 @@ public class ProductServiceImpl implements ProductService {
                         .discountPrice(p.getDiscountPrice())
                         .brandId(p.getBrand().getId())
                         .brandName(p.getBrand().getName())
-                        .colourId(p.getColour().getId())
-                        .colourName(p.getColour().getName())
+                        .colourIds(mapColourIds(p))
+                        .colourNames(mapColourNames(p))
                         .categoryId(p.getCategory().getId())
                         .categoryName(p.getCategory().getName())
                         .isActive(p.getIsActive())
@@ -157,6 +165,46 @@ public class ProductServiceImpl implements ProductService {
         return List.of(product);
     }
 
+    @Override
+    public List<Product> getProduct(Map<String, String> param) {
+        ProductFitter productFitter = new ProductFitter();
+        if(param.containsKey("name")) {
+            String name = param.get("name");
+            productFitter.setName(name);
+        }
+        if(param.containsKey("barcode")) {
+            String barcode = param.get("barcode");
+            productFitter.setBarcode(barcode);
+        }
+        if(param.containsKey("categoryName")) {
+            String categoryName = param.get("categoryName");
+            productFitter.setCategoryName(categoryName);
+        }
+        if(param.containsKey("brandName")) {
+            String brandName = param.get("brandName");
+            productFitter.setBrandName(brandName);
+        }
+        if(param.containsKey("colourNames")) {
+            String colourName = param.get("colourName");
+            productFitter.setColourNames(Collections.singletonList(colourName));
+        }
+        if(param.containsKey("description")) {
+            String description = param.get("description");
+            productFitter.setDescription(description);
+        }
+        if(param.containsKey("availableStock")) {
+            String availableStock = param.get("availableStock");
+            productFitter.setAvailableStock(Integer.parseInt(availableStock));
+        }
+        if(param.containsKey("salePrice")) {
+            String salePrice = param.get("salePrice");
+            productFitter.setSalePrice(null);
+        }
+        ProductSpecification productSpecification = new ProductSpecification();
+        return (List<Product>) productRepository.findAll((Pageable) productSpecification);
+//        return productRepository.findAll(productSpecification);
+    }
+
     private Category findCategory(Product product) {
         UUID categoryId = Optional.ofNullable(product)
                 .map(Product::getCategory)
@@ -177,14 +225,51 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Brand not found"));
     }
 
-    private Colour findColour(Product product) {
-        UUID colourId = Optional.ofNullable(product)
-                .map(Product::getColour)
+    private List<Colour> findColours(Product product) {
+        List<UUID> colourIds = Optional.ofNullable(product)
+                .map(Product::getColours)
+                .orElseThrow(() -> new ResourceNotFoundException("Colour not found"))
+                .stream()
                 .map(Colour::getId)
-                .orElseThrow(() -> new ResourceNotFoundException("Colour not found"));
+                .toList();
 
-        return colourRepository.findById(colourId)
-                .orElseThrow(() -> new ResourceNotFoundException("Colour not found"));
+        if (colourIds.isEmpty() || colourIds.stream().anyMatch(Objects::isNull)) {
+            throw new ResourceNotFoundException("Colour not found");
+        }
+
+        List<UUID> distinctColourIds = new ArrayList<>(new LinkedHashSet<>(colourIds));
+        List<Colour> colours = colourRepository.findAllById(distinctColourIds);
+
+        if (colours.size() != distinctColourIds.size()) {
+            throw new ResourceNotFoundException("Colour not found");
+        }
+
+        Map<UUID, Colour> coloursById = colours.stream()
+                .collect(Collectors.toMap(Colour::getId, Function.identity()));
+
+        return distinctColourIds.stream()
+                .map(coloursById::get)
+                .toList();
+    }
+
+    private List<UUID> mapColourIds(Product product) {
+        if (product.getColours() == null) {
+            return List.of();
+        }
+        return product.getColours()
+                .stream()
+                .map(Colour::getId)
+                .toList();
+    }
+
+    private List<String> mapColourNames(Product product) {
+        if (product.getColours() == null) {
+            return List.of();
+        }
+        return product.getColours()
+                .stream()
+                .map(Colour::getName)
+                .toList();
     }
 
 }

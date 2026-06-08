@@ -1,12 +1,17 @@
 package com.tola.rupp.kh.store.SkinCareStore.Mapper;
 
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.Colour;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
-import com.tola.rupp.kh.store.SkinCareStore.service.ColourService;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
-@Mapper(componentModel = "spring",uses = {ColourService.class})
+
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+@Mapper(componentModel = "spring")
 public interface ProductMapper {
 
     ProductMapper INSTANCE = Mappers.getMapper(ProductMapper.class);
@@ -19,7 +24,7 @@ public interface ProductMapper {
     @Mapping(target = "discountPrice",source = "discountPrice")
     @Mapping(target = "thumbnail",source = "thumbnail")
     @Mapping(target = "brand.id",source = "brandId")
-    @Mapping(target = "colour.id",source = "colourId")
+    @Mapping(target = "colours", source = "colourIds")
     @Mapping(target = "category.id",source = "categoryId")
     @Mapping(target = "createdAt", ignore = true)
     Product toRequest(ProductDto productDto);
@@ -39,7 +44,36 @@ public interface ProductMapper {
     @Mapping(target = "brandName",source = "brand.name")
     @Mapping(target = "categoryId",source = "category.id")
     @Mapping(target = "categoryName",source = "category.name")
-    @Mapping(target = "colourId",source = "colour.id")
-    @Mapping(target = "colourName",source = "colour.name")
+    @Mapping(target = "colourIds", expression = "java(mapColourIds(product))")
+    @Mapping(target = "colourNames", expression = "java(mapColourNames(product))")
     ProductDto toResponse(Product product);
+
+    default Colour mapColour(UUID colourId) {
+        if (colourId == null) {
+            return null;
+        }
+        Colour colour = new Colour();
+        colour.setId(colourId);
+        return colour;
+    }
+
+    default List<UUID> mapColourIds(Product product) {
+        if (product == null || product.getColours() == null) {
+            return Collections.emptyList();
+        }
+        return product.getColours()
+                .stream()
+                .map(Colour::getId)
+                .toList();
+    }
+
+    default List<String> mapColourNames(Product product) {
+        if (product == null || product.getColours() == null) {
+            return Collections.emptyList();
+        }
+        return product.getColours()
+                .stream()
+                .map(Colour::getName)
+                .toList();
+    }
 }

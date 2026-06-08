@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,5 +20,7 @@ public interface ProductService {
     Page<ProductDto> getAll(Pageable pageable);
 
     List<Product> deleted(UUID id);
+
+    List<Product> getProduct(Map<String, String> param);
 
 }

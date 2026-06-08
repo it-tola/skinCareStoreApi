@@ -4,6 +4,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @NoArgsConstructor
@@ -24,8 +25,8 @@ public class ProductDto {
     private UUID brandId;
     private String brandName;
 
-    private UUID colourId;
-    private String colourName;
+    private List<UUID> colourIds;
+    private List<String> colourNames;
 
     private UUID categoryId;
     private String categoryName;

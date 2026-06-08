@@ -1,6 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.Repository;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
+import com.tola.rupp.kh.store.SkinCareStore.specification.ProductSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -18,4 +19,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     Page<Product> findByIsActiveTrue(Pageable pageable);
 
     long countByIsActiveTrue();
+
+//    List<Product> findAll(ProductSpecification productSpecification);
 }

@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -13,9 +15,9 @@ import java.util.UUID;
         attributeNodes = {
                 @NamedAttributeNode("category"),
                 @NamedAttributeNode("brand"),
-                @NamedAttributeNode("colour")}
+                @NamedAttributeNode("colours")}
 )
-@Table(name = "tbl_products", uniqueConstraints = {@UniqueConstraint(columnNames = {"brand_id","category_id","colour_id"})})
+@Table(name = "tbl_products")
 @Getter
 @Setter
 public class Product extends BaseEntity {
@@ -30,9 +32,13 @@ public class Product extends BaseEntity {
     @Column(unique = true,name = "bar_code")
     private String barcode;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "colour_id")
-    private Colour colour;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "tbl_product_colours",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "colour_id")
+    )
+    private List<Colour> colours = new ArrayList<>();
 
     @Column(length = 50, nullable = false,columnDefinition = "TEXT",name = "description")
     private String description;
