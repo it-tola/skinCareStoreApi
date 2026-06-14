@@ -49,7 +49,7 @@ public class JwtServiceImpl implements JwtService {
 
     private String generateToken(User user, Long expiration) {
         return Jwts.builder()
-                .subject(user.getEmail())
+                .subject(user.getPhoneNumber())
                 .claim("role", user.getRole().name())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))

@@ -29,8 +29,8 @@ public class Product extends BaseEntity {
     @Column(name = "product_name",unique = true)
     private String name;
 
-    @Column(unique = true,name = "bar_code")
-    private String barcode;
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
+    private List<ProductBarcode> productBarcodes;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(

@@ -11,7 +11,7 @@ public interface AuthService {
 
     AuthResponse login(LoginRequest loginRequest);
 
-    void sendOtp(OtpRequest otpRequest);
+    String sendOtp(OtpRequest otpRequest);
 
     void verifyOtp(OtpVerifyRequest otpVerifyRequest);
 }

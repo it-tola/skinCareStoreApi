@@ -62,8 +62,8 @@ springdoc:
   packages-to-scan: com.tola.rupp.kh.store.SkinCareStore
 jwt:
   secret: ${JWT_SECRET:change-me-to-a-long-secret-before-production}
-  access-expiration: ${JWT_ACCESS_EXPIRATION:900000}
-  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+  access-expiration: ${JWT_ACCESS_EXPIRATION:604800000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:900000}
 twilio:
   account-sid: ${TWILIO_ACCOUNT_SID:}
   auth-token: ${TWILIO_AUTH_TOKEN:}

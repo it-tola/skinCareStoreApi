@@ -64,7 +64,7 @@ public class User extends BaseEntity implements UserDetails {
     @NullMarked
     public String getUsername() {
 
-        return email;
+        return phoneNumber;
     }
 
     @Override

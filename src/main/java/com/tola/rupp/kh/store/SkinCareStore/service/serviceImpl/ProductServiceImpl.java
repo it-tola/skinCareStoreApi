@@ -69,7 +69,6 @@ public class ProductServiceImpl implements ProductService {
                 .discountPrice(product.getDiscountPrice())
                 .categoryName(product.getCategory().getName())
                 .brandName(product.getBrand().getName())
-                .barcode(product.getBarcode())
                 .isActive(product.getIsActive())
                 .description(product.getDescription())
                 .thumbnail(product.getThumbnail())
@@ -98,7 +97,6 @@ public class ProductServiceImpl implements ProductService {
 
         findProduct.setDescription(product.getDescription());
         findProduct.setName(product.getName());
-        findProduct.setBarcode(product.getBarcode());
         findProduct.setCategory(category);
         findProduct.setBrand(brand);
         findProduct.setColours(colours);
@@ -127,7 +125,6 @@ public class ProductServiceImpl implements ProductService {
                         .description(p.getDescription())
                         .thumbnail(p.getThumbnail())
                         .salePrice(p.getSalePrice())
-                        .barcode(p.getBarcode())
                         .discountPrice(p.getDiscountPrice())
                         .brandId(p.getBrand().getId())
                         .brandName(p.getBrand().getName())

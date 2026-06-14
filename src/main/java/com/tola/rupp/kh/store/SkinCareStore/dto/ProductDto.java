@@ -17,7 +17,6 @@ public class ProductDto {
     private UUID id;
     private String name;
     private String description;
-    private String barcode;
     private Integer availableStock;
     private BigDecimal salePrice;
     private BigDecimal discountPrice;

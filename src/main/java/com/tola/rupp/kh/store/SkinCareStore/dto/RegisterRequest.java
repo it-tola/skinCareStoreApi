@@ -20,6 +20,8 @@ public class RegisterRequest {
 
     private String lastName;
 
+    private String role;
+
     private String gender;
 
 }

@@ -18,7 +18,6 @@ public interface ProductMapper {
 
     @Mapping(target = "name",source = "name")
     @Mapping(target = "description",source = "description")
-    @Mapping(target = "barcode",source = "barcode")
     @Mapping(target = "availableStock",source = "availableStock")
     @Mapping(target = "salePrice",source = "salePrice")
     @Mapping(target = "discountPrice",source = "discountPrice")
@@ -36,7 +35,6 @@ public interface ProductMapper {
     @Mapping(target = "thumbnail",source = "thumbnail")
     @Mapping(target = "salePrice",source = "salePrice")
     @Mapping(target = "discountPrice",source = "discountPrice")
-    @Mapping(target = "barcode",source = "barcode")
     @Mapping(target = "isActive",source = "isActive")
     @Mapping(target = "createdDate",source = "createdAt")
     @Mapping(target = "updatedAt",source = "updatedAt")

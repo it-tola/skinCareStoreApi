@@ -9,7 +9,7 @@
 		<relativePath/>
 	</parent>
 
-	<groupId>com.tola.upp.kh.store</groupId>
+	<groupId>com.tola.rupp.kh.store</groupId>
 	<artifactId>SkinCareStore</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 

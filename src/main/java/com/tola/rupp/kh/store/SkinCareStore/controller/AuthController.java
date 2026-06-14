@@ -32,9 +32,9 @@ public class AuthController {
     }
 
     @PostMapping("otp/send")
-    public ResponseEntity<SingleResponse<Void>> sendOtp(@Valid @RequestBody OtpRequest otpRequest) {
-        authService.sendOtp(otpRequest);
-        return ResponseEntity.ok(SingleResponse.success("OTP sent successfully.", null));
+    public ResponseEntity<SingleResponse<String>> sendOtp(@Valid @RequestBody OtpRequest otpRequest) {
+        String mockOtp = authService.sendOtp(otpRequest);
+        return ResponseEntity.ok(SingleResponse.success("OTP sent successfully.", mockOtp));
     }
 
     @PostMapping("otp/verify")

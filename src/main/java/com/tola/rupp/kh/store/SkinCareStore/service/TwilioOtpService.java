@@ -23,13 +23,14 @@ public class TwilioOtpService {
 
     private final TwilioProperties twilioProperties;
 
-    public void sendOtp(String phoneNumber) {
+    public String sendOtp(String phoneNumber) {
         if (twilioProperties.isMockMode() || isTwilioNotConfigured()) {
-            String mockOtp = "123456"; // Standard static OTP for easy testing, or can be dynamic
+//            String mockOtp = "123456"; // Standard static OTP for easy testing, or can be dynamic
+            String mockOtp = String.valueOf((int)(Math.random() * 900000) + 100000);
             mockOtpStorage.put(phoneNumber, mockOtp);
             log.warn("TWILIO IS RUNNING IN MOCK MODE");
             log.warn("Verification code [{}] sent to phone number: {}", mockOtp, phoneNumber);
-            return;
+            return mockOtp;
         }
         initTwilio();
         Verification.creator(
@@ -37,6 +38,7 @@ public class TwilioOtpService {
                 phoneNumber,
                 twilioProperties.getChannel()
         ).create();
+        return null;
     }
 
     public boolean verifyOtp(String phoneNumber, String code) {

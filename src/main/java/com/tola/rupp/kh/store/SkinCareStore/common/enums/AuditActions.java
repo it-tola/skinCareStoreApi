@@ -6,4 +6,5 @@ public enum AuditActions {
     DELETE,
     LOGIN,
     LOGOUT,
+    REGISTER
 }
