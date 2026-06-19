@@ -6,13 +6,19 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.SupplierRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductImportHistory;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Supplier;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductImportHistoryService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,6 +35,35 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
         return productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product not found"));
     }
 
+    @Cacheable(
+            value = "productImportHistory",
+            key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
+    @Override
+    public List<ProductImportHistoryDto> getCachedContent(Pageable pageable) {
+        return productImportHistoryRepository.findByIsActiveTrue(pageable)
+                .map(p -> ProductImportHistoryDto.builder()
+                        .id(p.getId())
+                        .stockQuantity(p.getStockQuantity())
+                        .importPrice(p.getImportPrice())
+                        .productId(p.getProduct().getId())
+                        .productName(p.getProduct().getName())
+                        .supplierId(p.getSupplier().getId())
+                        .supplierName(p.getSupplier().getSupplierName())
+                        .supplierGender(p.getSupplier().getSupplierGender())
+                        .supplierPhoneNumber(p.getSupplier().getSupplierPhoneNumber())
+                        .isActive(p.getIsActive())
+                        .createdAt(p.getCreatedAt())
+                        .updatedAt(p.getUpdatedAt())
+                        .build())
+                .getContent();
+    }
+
+    @Override
+    public Page<ProductImportHistoryDto> getImportHistory(Pageable pageable) {
+        long count = productImportHistoryRepository.countByIsActiveTrue();
+        List<ProductImportHistoryDto> content = getCachedContent(pageable);
+        return new PageImpl<>(content, pageable, count);
+    }
     @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
@@ -63,5 +98,4 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
 
         return productImportHistoryRepository.save(productImportHistory);
     }
-
 }

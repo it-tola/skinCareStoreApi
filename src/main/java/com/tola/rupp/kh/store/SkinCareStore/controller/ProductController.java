@@ -19,11 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.*;
 
 @RestController
 @RequestMapping("product")
@@ -43,6 +39,13 @@ public class ProductController {
         return ResponseEntity
                 .ok(SingleResponse
                         .success("Product is created successfully", response));
+    }
+    @GetMapping("/getAll")
+    public ResponseEntity<SingleResponse<List<ProductDto>>> retrievedProduct(){
+        List<ProductDto> products = productService.retrievedProduct();
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Retrieved Data successfully",products));
     }
 
     @GetMapping("{id}")
@@ -83,13 +86,25 @@ public class ProductController {
                 .success("Import Product Successfully", productImportHistoryMapper.toResponse(entity)));
     }
 
+    @GetMapping("/importProduct")
+    public ResponseEntity<MultipleResponse<ProductImportHistoryDto>> getAll( @RequestParam(defaultValue = "0") int page,
+                                                                                   @RequestParam(defaultValue = "10") int size){
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<ProductImportHistoryDto> importHistory = productImportHistoryService.getImportHistory(pageable);
+        return ResponseEntity
+                .ok(MultipleResponse
+                        .success("Import Product Successfully", importHistory));
+    }
+
     @GetMapping("/search")
-    public ResponseEntity<SingleResponse<ProductDto>> getProduct(@RequestParam Map<String, String> params) {
-        List<ProductDto> product = productService.getProduct(params)
-                .stream()
-                .map(ProductMapper.INSTANCE::toResponse)
-                .toList().reversed();
-        return ResponseEntity.ok(SingleResponse.success("Find Items successfully", (ProductDto) product));
+    public ResponseEntity<MultipleResponse<ProductDto>> getProduct(
+            @RequestParam Map<String, String> params,
+            Pageable pageable) {
+
+        Page<ProductDto> products = productService.getProduct(params, pageable)
+                .map(ProductMapper.INSTANCE::toResponse);
+
+        return ResponseEntity.ok(MultipleResponse.success("Find Items successfully", products));
     }
 
     @GetMapping

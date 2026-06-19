@@ -43,11 +43,16 @@ public class ProductSpecification implements Specification<Product> {
         }
 
         if (productFitter.getBrandName() != null && !productFitter.getBrandName().isBlank()) {
-            predicates.add(cb.equal(root.get("brandName"), productFitter.getBrandName()));
+            predicates.add(cb.equal(
+                    root.join("brand").get("name"),  // join Brand, get name
+                    productFitter.getBrandName()
+            ));
         }
-
         if (productFitter.getCategoryName() != null && !productFitter.getCategoryName().isBlank()) {
-            predicates.add(cb.equal(root.get("categoryName"), productFitter.getCategoryName()));
+            predicates.add(cb.equal(
+                    root.join("category").get("name"),
+                    productFitter.getCategoryName()
+            ));
         }
 
         return cb.and(predicates.toArray(new Predicate[0]));

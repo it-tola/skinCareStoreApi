@@ -11,8 +11,8 @@ public interface ProductImportHistoryMapper {
     @Mapping(target = "importPrice",source = "importPrice")
     @Mapping(target = "supplier.id",source = "supplierId")
     @Mapping(target = "product.id",source = "productId")
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
+//    @Mapping(target = "createdAt", ignore = true)
+//    @Mapping(target = "updatedAt", ignore = true)
     ProductImportHistory toEntity(ProductImportHistoryDto productImportHistoryDto);
 
     @Mapping(target = "id",source = "id")
@@ -25,5 +25,7 @@ public interface ProductImportHistoryMapper {
     @Mapping(source = "supplier.supplierPhoneNumber",target = "supplierPhoneNumber")
     @Mapping(target = "isActive",source = "isActive")
     @Mapping(source = "supplier.supplierGender",target = "supplierGender")
+    @Mapping(target = "createdAt",source = "createdAt")
+    @Mapping(target = "updatedAt",source = "updatedAt")
     ProductImportHistoryDto toResponse(ProductImportHistory productImportHistory);
 }

@@ -1,8 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -13,6 +12,9 @@ import java.util.UUID;
 @Entity
 @EqualsAndHashCode(callSuper = true)
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ProductImportHistory extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

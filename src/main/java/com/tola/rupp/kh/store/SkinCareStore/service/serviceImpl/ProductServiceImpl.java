@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.ProductMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
@@ -148,6 +149,18 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Cacheable(value = "products")
+    @Transactional
+    public List<ProductDto> retrievedProduct() {
+        List<Product> products = productRepository.findAll();
+        return products
+                .stream()
+                .map(ProductMapper.INSTANCE::toResponse)
+                .toList();
+
+    }
+
+    @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
     public List<Product> deleted (UUID id) {
@@ -163,43 +176,37 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<Product> getProduct(Map<String, String> param) {
+    public Page<Product> getProduct(Map<String, String> param, Pageable pageable) {
         ProductFitter productFitter = new ProductFitter();
-        if(param.containsKey("name")) {
-            String name = param.get("name");
-            productFitter.setName(name);
-        }
-        if(param.containsKey("barcode")) {
-            String barcode = param.get("barcode");
-            productFitter.setBarcode(barcode);
-        }
-        if(param.containsKey("categoryName")) {
-            String categoryName = param.get("categoryName");
-            productFitter.setCategoryName(categoryName);
-        }
-        if(param.containsKey("brandName")) {
-            String brandName = param.get("brandName");
-            productFitter.setBrandName(brandName);
-        }
-        if(param.containsKey("colourNames")) {
-            String colourName = param.get("colourName");
-            productFitter.setColourNames(Collections.singletonList(colourName));
-        }
-        if(param.containsKey("description")) {
-            String description = param.get("description");
-            productFitter.setDescription(description);
-        }
-        if(param.containsKey("availableStock")) {
-            String availableStock = param.get("availableStock");
-            productFitter.setAvailableStock(Integer.parseInt(availableStock));
-        }
-        if(param.containsKey("salePrice")) {
-            String salePrice = param.get("salePrice");
-            productFitter.setSalePrice(null);
-        }
-        ProductSpecification productSpecification = new ProductSpecification();
-        return (List<Product>) productRepository.findAll((Pageable) productSpecification);
-//        return productRepository.findAll(productSpecification);
+
+        if (param.containsKey("name"))
+            productFitter.setName(param.get("name"));
+
+        if (param.containsKey("barcode"))
+            productFitter.setBarcode(param.get("barcode"));
+
+        if (param.containsKey("categoryName"))
+            productFitter.setCategoryName(param.get("categoryName"));
+
+        if (param.containsKey("brandName"))
+            productFitter.setBrandName(param.get("brandName"));
+
+        if (param.containsKey("colourNames"))
+            productFitter.setColourNames(Collections.singletonList(param.get("colourNames")));
+
+        if (param.containsKey("description"))
+            productFitter.setDescription(param.get("description"));
+
+        if (param.containsKey("availableStock"))
+            productFitter.setAvailableStock(Integer.parseInt(param.get("availableStock")));
+
+        if (param.containsKey("salePrice"))
+            productFitter.setSalePrice(new BigDecimal(param.get("salePrice")));
+
+        ProductSpecification spec = new ProductSpecification();
+        spec.setProductFitter(productFitter);
+
+        return productRepository.findAll(spec, pageable);
     }
 
     private Category findCategory(Product product) {

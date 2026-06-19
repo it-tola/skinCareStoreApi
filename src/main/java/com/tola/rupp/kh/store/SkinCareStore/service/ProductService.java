@@ -19,8 +19,10 @@ public interface ProductService {
 
     Page<ProductDto> getAll(Pageable pageable);
 
+    List<ProductDto> retrievedProduct();
+
     List<Product> deleted(UUID id);
 
-    List<Product> getProduct(Map<String, String> param);
+    Page<Product> getProduct(Map<String, String> param, Pageable pageable);
 
 }
