@@ -18,4 +18,6 @@ public interface ProductImportHistoryService {
     Page<ProductImportHistoryDto> getImportHistory(Pageable pageable);
 
     List<ProductImportHistoryDto> getCachedContent(Pageable pageable);
+
+    ProductImportHistoryDto deleted(UUID id);
 }

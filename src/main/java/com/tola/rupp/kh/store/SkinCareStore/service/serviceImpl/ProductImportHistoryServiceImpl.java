@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.ProductImportHistoryMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductImportHistoryRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.SupplierRepository;
@@ -29,8 +30,10 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
     private final ProductImportHistoryRepository productImportHistoryRepository;
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
+    private final ProductImportHistoryMapper productImportHistoryMapper;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Product findById(UUID id){
         return productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product not found"));
     }
@@ -40,7 +43,7 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
             key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
     @Override
     public List<ProductImportHistoryDto> getCachedContent(Pageable pageable) {
-        return productImportHistoryRepository.findByIsActiveTrue(pageable)
+        return productImportHistoryRepository.findAll(pageable)
                 .map(p -> ProductImportHistoryDto.builder()
                         .id(p.getId())
                         .stockQuantity(p.getStockQuantity())
@@ -58,6 +61,18 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
                 .getContent();
     }
 
+    @Override
+    @Transactional
+    public ProductImportHistoryDto deleted(UUID id) {
+        ProductImportHistory importHistory = productImportHistoryRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found " + id));
+
+        importHistory.setIsActive(!importHistory.getIsActive());
+        ProductImportHistory saved = productImportHistoryRepository.save(importHistory);
+
+        return productImportHistoryMapper.toResponse(saved); // ← mapping moved here, session still open
+    }
     @Override
     public Page<ProductImportHistoryDto> getImportHistory(Pageable pageable) {
         long count = productImportHistoryRepository.countByIsActiveTrue();

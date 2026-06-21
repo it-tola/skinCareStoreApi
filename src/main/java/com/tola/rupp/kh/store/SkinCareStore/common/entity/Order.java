@@ -32,24 +32,10 @@ public class Order extends BaseEntity {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(nullable = false, precision = 12, scale = 2,name = "sub_total")
-    private BigDecimal subtotal;
-
-    @Column(nullable = false, precision = 12, scale = 2,name = "shipping_free")
-    private BigDecimal shippingFee;
-
     @Column(nullable = false, precision = 12, scale = 2,name = "total_amount")
     private BigDecimal totalAmount;
 
-    @Column(nullable = false,name = "customer_name")
-    private String customerName;
-
-    @Column(nullable = false,name = "customer_phone")
-    private String customerPhone;
-
-    @Column(columnDefinition = "TEXT",name = "shipping_address")
-    private String shippingAddress;
-
     @Enumerated(EnumType.STRING)
-    private OrderStatus status;
+    @Column(nullable = false,name = "order_status")
+    private OrderStatus orderStatus = OrderStatus.PENDING;
 }

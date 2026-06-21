@@ -17,7 +17,7 @@ public interface FavoriteMapper {
 
     @Mapping(target = "id",source = "id")
     @Mapping(target = "productId",source = "product.id")
-//    @Mapping(target = "productName",source = "product.productName")
+    @Mapping(target = "productName",source = "product.name")
     @Mapping(target = "userId",source = "user.id")
     @Mapping(target = "availableStock",source = "product.availableStock")
     @Mapping(target = "salePrice",source = "product.salePrice")

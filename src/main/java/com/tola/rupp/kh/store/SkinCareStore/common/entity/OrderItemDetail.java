@@ -2,9 +2,7 @@ package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.math.BigDecimal;
-import java.util.UUID;
 
 @Entity
 @Table(name = "tbl_order_items")
@@ -13,25 +11,24 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class OrderItemDetail extends BaseEntity {
+public class OrderItemDetail {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "card_item_detail_id")
-    private UUID id;
+    @EmbeddedId
+    private OrderItemId id;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("orderId")
     @JoinColumn(name = "order_id")
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("productId")
     @JoinColumn(name = "product_id")
     private Product product;
 
-    @Column(nullable = false,name = "quantity")
+    @Column(nullable = false, name = "quantity")
     private Integer quantity;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal totalPrice;
-
 }

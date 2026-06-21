@@ -68,20 +68,15 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
 
-        category.setIsActive(false);
+        category.setIsActive(!category.getIsActive());
 
         return categoryRepository.save(category);
     }
 
-//    @Override
-//    @Cacheable(value = "category", key = "'active:' + #active")
-//    public List<Category> findByActive(Boolean active) {
-//        List<Category> categories = categoryRepository.findByIsActive(true);
-//        if (categories.isEmpty()) {
-//            throw new ResourceNotFoundException("No categories found with status: " + active, HttpStatus.NOT_FOUND);
-//        }
-//        return categories;
-//    }
+    @Override
+    public List<Category> getAll() {
+        return categoryRepository.findAll();
+    }
 
     @Override
     @Cacheable(value = "category", key = "'active:' + #active")

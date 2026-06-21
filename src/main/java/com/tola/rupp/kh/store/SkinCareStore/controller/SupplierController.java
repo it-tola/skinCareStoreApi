@@ -7,6 +7,7 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.SupplierDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.SupplierService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -28,6 +29,7 @@ public class SupplierController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     public ResponseEntity<SingleResponse<List<SupplierDto>>> retrieved() {
         List<SupplierDto> response = supplierService.getAll();
         return ResponseEntity

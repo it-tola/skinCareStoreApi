@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,7 @@ public class FavoriteServiceImpl implements FavoriteService {
 
         favorite.setUser(user);
         favorite.setProduct(product);
+        favorite.setIsActive(true);
         return favoriteRepository.save(favorite);
     }
 
@@ -46,26 +48,35 @@ public class FavoriteServiceImpl implements FavoriteService {
             key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
     @Transactional
     public List<FavoriteDto> getCachedContent(Pageable pageable) {
-        return favoriteRepository
-                .findByIsActiveTrue(pageable)
-                .map(p -> FavoriteDto.builder()
+        return favoriteRepository.findByIsActiveTrue(pageable)
+                .map(p -> FavoriteDto
+                        .builder()
                         .id(p.getId())
-                        .productDescription(p.getDescription())
-                        .productPrice(p.getSalePrice())
-                        .productDescription(p.getDescription())
-                        .productId(p.getId())
-                        .userId(p.getId())
+                        .productId(p.getProduct().getId())
+                        .productName(p.getProduct().getName())
+                        .productDescription(p.getProduct().getDescription())
+                        .discountPrice(p.getProduct().getDiscountPrice())
+                        .availableStock(p.getProduct().getAvailableStock())
+                        .salePrice(p.getProduct().getSalePrice())
+                        .userId(p.getUser().getId())
                         .build()
                 )
                 .getContent();
     }
-
-
     @Override
     public PageImpl<FavoriteDto> getAll(Pageable pageable) {
-        long total = productRepository.countByIsActiveTrue();
+        long total = favoriteRepository.countByIsActiveTrue();
         List<FavoriteDto> content = getCachedContent(pageable);
         return new PageImpl<>(content, pageable, total);
+    }
+
+    @Override
+    public void  deleted(UUID id) {
+        Favorite favorite = favoriteRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Favorite not found" + id));
+
+        favorite.setIsActive(!favorite.getIsActive());
+        favoriteRepository.save(favorite);
     }
 
 }

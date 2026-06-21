@@ -61,7 +61,7 @@ public class Product extends BaseEntity {
     @Column(name = "image_url")
     private String thumbnail;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "category_id")
     private Category category;
 }

@@ -169,7 +169,7 @@ public class ProductServiceImpl implements ProductService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found" + id));
 
-        product.setIsActive(false);
+        product.setIsActive(!product.getIsActive());
         productRepository.save(product);
 
         return List.of(product);

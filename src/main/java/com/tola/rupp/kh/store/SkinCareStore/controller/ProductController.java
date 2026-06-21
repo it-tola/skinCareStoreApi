@@ -56,6 +56,34 @@ public class ProductController {
                         .success("Product is created successfully", byId));
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<MultipleResponse<ProductDto>> getProduct(
+            @RequestParam Map<String, String> params,
+            Pageable pageable) {
+
+        Page<ProductDto> products = productService.getProduct(params, pageable)
+                .map(ProductMapper.INSTANCE::toResponse);
+
+        return ResponseEntity.ok(MultipleResponse.success("Find Items successfully", products));
+    }
+
+    @GetMapping
+    public ResponseEntity<MultipleResponse<ProductDto>> retrieved(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {Sort sort = sortDir.equalsIgnoreCase("desc")
+            ? Sort.by(sortBy).descending()
+            : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+        Page<ProductDto> products = productService.getAll(pageable);
+
+        return ResponseEntity.ok(
+                MultipleResponse.success("Retrieved successfully.", products)
+        );
+    }
+
     @PutMapping("{id}")
     public ResponseEntity<SingleResponse<ProductDto>> update(@PathVariable UUID id, @RequestBody ProductDto productDto){
         Product request = ProductMapper.INSTANCE.toRequest(productDto);
@@ -68,13 +96,13 @@ public class ProductController {
     }
 
     @PatchMapping("{id}")
-    public ResponseEntity<SingleResponse<List<ProductDto>>> deleteById(@PathVariable UUID id){
+    public ResponseEntity<SingleResponse<List<ProductDto>>> deleted(@PathVariable UUID id){
         List<Product> deleted = productService.deleted(id);
         List<ProductDto> list = deleted
                 .stream()
                 .map(ProductMapper.INSTANCE::toResponse)
                 .toList();
-        return ResponseEntity.ok(SingleResponse.success("Product is deleted successfully",list));
+        return ResponseEntity.ok(SingleResponse.success("Product is Froze successfully",list));
     }
 
     @PostMapping("/importProduct")
@@ -96,31 +124,11 @@ public class ProductController {
                         .success("Import Product Successfully", importHistory));
     }
 
-    @GetMapping("/search")
-    public ResponseEntity<MultipleResponse<ProductDto>> getProduct(
-            @RequestParam Map<String, String> params,
-            Pageable pageable) {
-
-        Page<ProductDto> products = productService.getProduct(params, pageable)
-                .map(ProductMapper.INSTANCE::toResponse);
-
-        return ResponseEntity.ok(MultipleResponse.success("Find Items successfully", products));
-    }
-
-    @GetMapping
-    public ResponseEntity<MultipleResponse<ProductDto>> retrieved(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir) {Sort sort = sortDir.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-        Page<ProductDto> products = productService.getAll(pageable);
-
-        return ResponseEntity.ok(
-                MultipleResponse.success("Retrieved successfully.", products)
-        );
+    @PatchMapping("/importProduct/{id}")
+    public ResponseEntity<SingleResponse<ProductImportHistoryDto>> updateStatus(@PathVariable UUID id){
+        ProductImportHistoryDto response = productImportHistoryService.deleted(id);
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Import Product is Froze Successfully", response));
     }
 }

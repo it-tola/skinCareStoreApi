@@ -1,7 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.Repository;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductImportHistory;
-import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -15,8 +15,13 @@ import java.util.UUID;
 public interface ProductImportHistoryRepository extends JpaRepository<ProductImportHistory, UUID> {
 
     @EntityGraph(value = "ProductImportHistorry.withRelations",attributePaths = {"product", "supplier"})
-    Page<ProductImportHistory> findByIsActiveTrue(Pageable pageable);
+    @NonNull
+    Page<ProductImportHistory> findAll(@NonNull Pageable pageable);
     long countByIsActiveTrue();
+
+    @EntityGraph(attributePaths = {"product"})
+    @NonNull
+    Optional<ProductImportHistory> findById(@NonNull UUID id);
 
     Optional<ProductImportHistory> findBySupplierIdAndProductName(UUID id, String productName);
 }

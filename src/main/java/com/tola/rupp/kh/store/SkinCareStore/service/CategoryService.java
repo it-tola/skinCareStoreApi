@@ -19,6 +19,8 @@ public interface CategoryService {
 
 //    List<Category> findByActive(Boolean active);
 
+    List<Category> getAll();
+
     List<CategoryDto> findByActive(Boolean active);
 
 }

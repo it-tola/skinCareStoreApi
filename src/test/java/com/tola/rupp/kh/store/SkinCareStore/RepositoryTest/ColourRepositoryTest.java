@@ -5,25 +5,28 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.Colour;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 import java.util.List;
 
-public class ColourRepositoryTest {
+@DataJpaTest
+class ColourRepositoryTest {
+
     @Autowired
     private ColourRepository colourRepository;
+
     @Test
-    public void TestFindByIsActiveTrue(){
+    void testFindByIsActiveTrue() {
+
         Colour colour = new Colour();
         colour.setIsActive(true);
         colour.setName("Colour 1");
 
         colourRepository.save(colour);
 
-        List<Colour> byIsActiveTrue = colourRepository.findByIsActiveTrue();
+        List<Colour> result = colourRepository.findByIsActiveTrue();
 
-        Assertions.assertEquals(1, byIsActiveTrue.size());
-        Assertions.assertEquals(colour, byIsActiveTrue.getFirst());
-        Assertions.assertEquals(colour, colourRepository.findByIsActiveTrue());
-
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("Colour 1", result.getFirst().getName());
     }
 }

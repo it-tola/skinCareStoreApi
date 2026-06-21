@@ -31,20 +31,20 @@ public class CategoryController {
                         .success("Category is created",response));
     }
 
-//    @GetMapping
-//    public ResponseEntity<SingleResponse<List<CategoryDto>>> retrievedData(@RequestParam Boolean status) {
-//
-//        List<Category> categories = categoryService.findByActive(status);
-//
-//        List<CategoryDto> response = categories
-//                .stream()
-//                .map(CategoryMapper.INSTANCE::toResponse)
-//                .toList();
-//
-//        return ResponseEntity.ok(
-//                SingleResponse
-//                        .success("Category retrieved successfully", response));
-//    }
+    @GetMapping("/getAll")
+    public ResponseEntity<SingleResponse<List<CategoryDto>>> getALl() {
+
+        List<Category> categories = categoryService.getAll();
+
+        List<CategoryDto> response = categories
+                .stream()
+                .map(CategoryMapper.INSTANCE::toResponse)
+                .toList();
+
+        return ResponseEntity.ok(
+                SingleResponse
+                        .success("Category retrieved successfully", response));
+    }
 
     @GetMapping
     public ResponseEntity<SingleResponse<List<CategoryDto>>> retrievedData(

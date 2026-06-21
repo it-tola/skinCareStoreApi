@@ -49,7 +49,7 @@ public class ColourServiceImpl implements ColourService {
     @Override
     public void delete(UUID id) {
         Colour colour = colourRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Colour not found" + id));
-        colour.setIsActive(false);
+        colour.setIsActive(!colour.getIsActive());
         colourRepository.save(colour);
     }
 }

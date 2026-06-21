@@ -25,7 +25,7 @@ public interface ProductMapper {
     @Mapping(target = "brand.id",source = "brandId")
     @Mapping(target = "colours", source = "colourIds")
     @Mapping(target = "category.id",source = "categoryId")
-    @Mapping(target = "createdAt", ignore = true)
+//    @Mapping(target = "createdAt", ignore = true)
     Product toRequest(ProductDto productDto);
 
     @Mapping(target = "id",source = "id")
