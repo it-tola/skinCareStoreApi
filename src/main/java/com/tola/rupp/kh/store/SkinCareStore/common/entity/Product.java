@@ -2,6 +2,7 @@ package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

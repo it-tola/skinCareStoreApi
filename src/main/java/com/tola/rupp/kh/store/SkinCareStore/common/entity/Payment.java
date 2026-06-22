@@ -13,8 +13,7 @@ import java.util.UUID;
         indexes = {
                 @Index(name = "idx_payment_order", columnList = "order_id"),
                 @Index(name = "idx_payment_reference", columnList = "transactionReference")
-        }
-)
+        })
 @Getter
 @Setter
 @NoArgsConstructor

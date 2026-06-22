@@ -19,12 +19,17 @@ public class CloudinaryServiceImpl implements CloudinaryService {
     private final Cloudinary cloudinary;
 
     @Override
-    public String uploadImage(MultipartFile file) throws IOException {
+    public String uploadImage(MultipartFile file){
+        try {
 
-        Map<?, ?> result = cloudinary.uploader()
+        Map result = cloudinary.uploader()
                 .upload(file.getBytes(), ObjectUtils.emptyMap());
 
         return result.get("secure_url").toString();
+        }catch (Exception e){
+            throw new RuntimeException(e.getMessage());
+        }
+
     }
 
     @Override

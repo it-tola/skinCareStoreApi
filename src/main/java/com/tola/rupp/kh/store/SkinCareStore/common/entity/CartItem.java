@@ -7,8 +7,9 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "tbl_cart_items",
-        uniqueConstraints = {@UniqueConstraint(name = "uk_cart_variant",
-                columnNames = {"cart_id", "variant_id"})})
+        uniqueConstraints = {@UniqueConstraint(name = "uk_cart_product",
+                columnNames = {"cart_id", "product_id"})}
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,17 +19,18 @@ public class CartItem extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "card_item_id")
+    @Column(name = "cart_item_id")
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cart_id")
+    @JoinColumn(name = "cart_id", nullable = false)
     private Cart cart;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id")
+    @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
     @Column(nullable = false)
-    private Integer quantity;
+    @Builder.Default
+    private Integer quantity = 1;
 }

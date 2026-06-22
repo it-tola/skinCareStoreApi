@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface CloudinaryService {
 
-    String uploadImage(MultipartFile file) throws IOException;
+    String uploadImage(MultipartFile file);
 
     List<String> uploadImages(List<MultipartFile> files) throws IOException;
 

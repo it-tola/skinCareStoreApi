@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @RestController
@@ -46,6 +47,17 @@ public class ProductController {
         return ResponseEntity
                 .ok(SingleResponse
                         .success("Retrieved Data successfully",products));
+    }
+
+    @PatchMapping("/setSalePrice/{id}")
+    public ResponseEntity<SingleResponse<ProductDto>> setSalePrice(@PathVariable UUID id, @RequestBody @Validated ProductDto salePrice){
+        Product request = ProductMapper.INSTANCE.toRequest(salePrice);
+         request = productService.setSalePrice(id, request);
+        ProductDto response = ProductMapper.INSTANCE.toResponse(request);
+
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("កំណត់ថ្លៃលក់បានជោគជ័យ", response));
     }
 
     @GetMapping("{id}")

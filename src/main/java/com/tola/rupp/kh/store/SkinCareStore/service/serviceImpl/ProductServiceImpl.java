@@ -6,7 +6,9 @@ import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
+import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
 import com.tola.rupp.kh.store.SkinCareStore.specification.ProductFitter;
 import com.tola.rupp.kh.store.SkinCareStore.specification.ProductSpecification;
@@ -32,6 +34,7 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
     private final ColourRepository colourRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Override
     @Transactional
@@ -44,7 +47,7 @@ public class ProductServiceImpl implements ProductService {
         Category category = findCategory(product);
         Brand brand = findBrand(product);
         List<Colour> colours = findColours(product);
-
+        
         product.setCategory(category);
         product.setBrand(brand);
         product.setColours(colours);
@@ -149,7 +152,8 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @Cacheable(value = "products")
+//    @Cacheable(value = "products")
+    @CacheEvict(value = "products", allEntries = true)
     @Transactional
     public List<ProductDto> retrievedProduct() {
         List<Product> products = productRepository.findAll();
@@ -173,6 +177,15 @@ public class ProductServiceImpl implements ProductService {
         productRepository.save(product);
 
         return List.of(product);
+    }
+
+    @Override
+    public Product setSalePrice(UUID id, Product salePrice) {
+        Product product = productRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found" + id));
+        product.setSalePrice(salePrice.getSalePrice());
+        return productRepository.save(product);
     }
 
     @Override
