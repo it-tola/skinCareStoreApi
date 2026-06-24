@@ -79,6 +79,12 @@ bakong:
   merchantName: Nam Tola
   merchantCity: Phnom Penh
 
+aba:
+  payway:
+    url: https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase
+    merchantId: 3208498
+    apiKey: your_api_key
+
 cloudinary:
   cloud-name: dhbko4pck
   api-key: 791967188647332

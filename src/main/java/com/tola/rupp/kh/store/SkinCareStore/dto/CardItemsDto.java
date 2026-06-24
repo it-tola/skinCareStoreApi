@@ -20,6 +20,7 @@ public class CardItemsDto{
     private Integer quantity;
     private LocalDate createdAt;
     private LocalDate updatedAt;
+    private Integer availableStock;
     private Boolean isActive;
     private UUID productId;
     private String productName;

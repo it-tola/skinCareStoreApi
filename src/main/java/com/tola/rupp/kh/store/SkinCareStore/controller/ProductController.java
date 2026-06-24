@@ -8,6 +8,7 @@ import com.tola.rupp.kh.store.SkinCareStore.data.MultipleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
+import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductImportHistoryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -15,9 +16,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -29,11 +32,15 @@ public class ProductController {
     private final ProductService productService;
     private final ProductImportHistoryMapper productImportHistoryMapper;
     private final ProductImportHistoryService productImportHistoryService;
+    private final CloudinaryService cloudinaryService;
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<SingleResponse<ProductDto>> create(@ModelAttribute @Validated ProductDto productDto,
+                                                             @RequestParam("image") MultipartFile image){
 
-    @PostMapping
-    public ResponseEntity<SingleResponse<ProductDto>> create(@RequestBody @Validated ProductDto productDto){
+        String uploadImage = cloudinaryService.uploadImage(image);
 
         Product request = ProductMapper.INSTANCE.toRequest(productDto);
+        request.setThumbnail(uploadImage);
         request =  productService.create(request);
         ProductDto response = ProductMapper.INSTANCE.toResponse(request);
 

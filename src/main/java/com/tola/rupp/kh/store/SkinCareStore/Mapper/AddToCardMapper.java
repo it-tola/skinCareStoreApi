@@ -19,6 +19,7 @@ public interface AddToCardMapper {
     @Mapping(target = "salePrice",source = "product.salePrice")
     @Mapping(target = "thumbnail",source = "product.thumbnail")
     @Mapping(target = "quantity", source = "quantity")
+    @Mapping(target = "availableStock",source = "product.availableStock")
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "updatedAt", source = "updatedAt")
     @Mapping(target = "isActive",source = "isActive")

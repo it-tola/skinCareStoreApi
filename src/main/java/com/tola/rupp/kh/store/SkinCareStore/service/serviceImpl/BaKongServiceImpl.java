@@ -41,7 +41,8 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
                 return Map.of(
                         "qr", response.getData().getQr(),
                         "md5", response.getData().getMd5(),
-                        "amount", dto.amount()
+                        "amount", dto.amount(),
+                        "transactionId", dto.transactionId()
                 );
             }
 
@@ -91,7 +92,11 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
         IndividualInfo info = new IndividualInfo();
 
         info.setBakongAccountId(getBankAccountId());
-        info.setCurrency(KHQRCurrency.KHR);
+        info.setCurrency(
+                "USD".equalsIgnoreCase(dto.currency())
+                        ? KHQRCurrency.USD
+                        : KHQRCurrency.KHR
+        );
         info.setMerchantName(getMerchantName());
         info.setMerchantCity(getMerchantCity());
         info.setMobileNumber(getMobileNumber());
@@ -99,7 +104,7 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
         // REMOVE THIS
         // info.setAcquiringBank("BAKING");
 
-        info.setAmount(Double.valueOf(dto.amount()));
+        info.setAmount(dto.amount().doubleValue());
 
         info.setMerchantAlternateLanguagePreference("KM");
         info.setMerchantNameAlternateLanguage(getMerchantName());
