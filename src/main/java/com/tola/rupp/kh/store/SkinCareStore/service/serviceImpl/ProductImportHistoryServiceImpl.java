@@ -4,9 +4,11 @@ import com.tola.rupp.kh.store.SkinCareStore.Mapper.ProductImportHistoryMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductImportHistoryRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.SupplierRepository;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductImportHistory;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Supplier;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductImportHistoryService;
@@ -82,6 +84,9 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
     @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
+    @Auditable(actions = AuditActions.CREATE,
+            module = "Import Product",
+            description = "Import Product")
     public ProductImportHistory create(ProductImportHistory productImportHistory) {
 
         UUID productId = Optional.ofNullable(productImportHistory.getProduct())

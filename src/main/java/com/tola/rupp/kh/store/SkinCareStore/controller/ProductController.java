@@ -8,6 +8,7 @@ import com.tola.rupp.kh.store.SkinCareStore.data.MultipleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductImportHistoryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -149,5 +151,16 @@ public class ProductController {
         return ResponseEntity
                 .ok(SingleResponse
                         .success("Import Product is Froze Successfully", response));
+    }
+
+//    upload images
+    @PostMapping(value = "/{productId}/uploadImage", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<SingleResponse<List<UploadProductImageDto>>> uploadImage(
+            @PathVariable UUID productId,
+            @RequestParam("files") List<MultipartFile> files) throws IllegalAccessException {
+        List<UploadProductImageDto> result = productService.createProductImage(productId, files);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(SingleResponse.success("upload image successfully", result));
     }
 }

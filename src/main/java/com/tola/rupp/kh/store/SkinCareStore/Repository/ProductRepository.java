@@ -39,4 +39,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @EntityGraph(attributePaths = {"brand", "category","colours"})
     @NonNull
     Page<Product> findAll(@NonNull Specification<Product> spec, @NonNull Pageable pageable);
+
+    List<Product> findByName(@NonNull String name);
 }

@@ -2,7 +2,10 @@ package com.tola.rupp.kh.store.SkinCareStore.Mapper;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Colour;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductImage;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ColourDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
@@ -42,8 +45,8 @@ public interface ProductMapper {
     @Mapping(target = "brandName",source = "brand.name")
     @Mapping(target = "categoryId",source = "category.id")
     @Mapping(target = "categoryName",source = "category.name")
-    @Mapping(target = "colourIds", expression = "java(mapColourIds(product))")
-    @Mapping(target = "colourNames", expression = "java(mapColourNames(product))")
+    @Mapping(target = "productImages",expression = "java(mapProductImages(product))")
+    @Mapping(target = "colourDto",expression = "java(mapColour(product))")
     ProductDto toResponse(Product product);
 
     default Colour mapColour(UUID colourId) {
@@ -72,6 +75,48 @@ public interface ProductMapper {
         return product.getColours()
                 .stream()
                 .map(Colour::getName)
+                .toList();
+    }
+//    default List<String> mapProductImageName(Product product) {
+//        if (product == null || product.getImages() == null) {
+//            return Collections.emptyList();
+//        }
+//        return product.getImages()
+//                .stream()
+//                .map(ProductImage::getImageUrl)
+//                .toList();
+//    }
+//    default List<UUID> mapProductImageId(Product product) {
+//        if (product == null || product.getImages() == null) {
+//            return Collections.emptyList();
+//        }
+//        return product.getImages()
+//                .stream()
+//                .map(ProductImage::getId)
+//                .toList();
+//    }
+
+    default List<UploadProductImageDto> mapProductImages(Product product) {
+        if (product == null || product.getImages() == null) {
+            return Collections.emptyList();
+        }
+        return product.getImages().stream()
+                .map(img -> UploadProductImageDto.builder()
+                        .id(img.getId())
+                        .url(img.getImageUrl())
+                        .build())
+                .toList();
+    }
+
+    default List<ColourDto> mapColour(Product product) {
+        if (product == null || product.getColours() == null) {
+            return Collections.emptyList();
+        }
+        return product.getColours().stream()
+                .map(img -> ColourDto.builder()
+                        .id(img.getId())
+                        .name(img.getName())
+                        .build())
                 .toList();
     }
 }

@@ -25,7 +25,14 @@ public class ProductDto {
     private String brandName;
 
     private List<UUID> colourIds;
-    private List<String> colourNames;
+//    private List<String> colourNames;
+
+    private List<ColourDto>  colourDto;
+
+//    private List<String> imageUrls;
+//    private List<UUID> imageIds;
+
+    private List<UploadProductImageDto> productImages;
 
     private UUID categoryId;
     private String categoryName;

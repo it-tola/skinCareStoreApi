@@ -62,6 +62,9 @@ public class Product extends BaseEntity {
     @Column(name = "image_url")
     private String thumbnail;
 
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductImage> images = new ArrayList<>();
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "category_id")
     private Category category;

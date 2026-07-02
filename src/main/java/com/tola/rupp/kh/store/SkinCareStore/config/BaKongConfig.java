@@ -1,25 +1,27 @@
 package com.tola.rupp.kh.store.SkinCareStore.config;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.stereotype.Component;
 
-@Configuration
-@Data
+@Component
+@Getter
+@Setter
 public class BaKongConfig {
 
-    @Value("${bakong.token}")
-    private String token;
+    @Value("${bakong.access-token}")
+    private String accessToken;
 
-    @Value("${bakong.bankAccountId}")
+    @Value("${bakong.bank-account-id}")
     private String bankAccountId;
 
-    @Value("${bakong.merchantName}")
+    @Value("${bakong.mobile-number}")
+    private String mobileNumber;
+
+    @Value("${bakong.merchant-name}")
     private String merchantName;
 
-    @Value("${bakong.merchantCity}")
+    @Value("${bakong.merchant-city}")
     private String merchantCity;
-
-    @Value("${bakong.mobileNumber}")
-    private String mobileNumber;
 }

@@ -13,15 +13,18 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.AddToCardDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.CardItemsDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.AddToCartService;
 import lombok.RequiredArgsConstructor;
+import lombok.ToString;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@ToString
 public class AddToCardServiceImpl implements AddToCartService {
     private final CardRepository cardRepository;
     private final CardItemDetailRepository cardItemDetailRepository;
@@ -40,8 +43,7 @@ public class AddToCardServiceImpl implements AddToCartService {
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         Cart cart = cardRepository.findByUser(user)
-                .orElseGet(() -> {
-                    Cart card = Cart
+                .orElseGet(() -> {Cart card = Cart
                             .builder()
                             .user(user)
                             .build();
@@ -72,8 +74,9 @@ public class AddToCardServiceImpl implements AddToCartService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CardItemsDto> getCartItems() {
-        return cardItemDetailRepository.findAll()
+    public List<CardItemsDto> getCartItems(UUID userId) {
+
+        return cardItemDetailRepository.findByCart_User_Id(userId)
                 .stream()
                 .map(AddToCardMapper.INSTANCE::toResponse)
                 .toList();

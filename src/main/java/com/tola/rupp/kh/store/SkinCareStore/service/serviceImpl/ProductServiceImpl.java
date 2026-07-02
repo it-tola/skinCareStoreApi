@@ -5,8 +5,9 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ColourDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
-import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
@@ -20,7 +21,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
@@ -35,6 +38,7 @@ public class ProductServiceImpl implements ProductService {
     private final BrandRepository brandRepository;
     private final ColourRepository colourRepository;
     private final CloudinaryService cloudinaryService;
+    private final ProductImageRepository productImageRepository;
 
     @Override
     @Transactional
@@ -59,6 +63,36 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public List<UploadProductImageDto> createProductImage(UUID productId, List<MultipartFile> images) throws IllegalAccessException {
+        Product product = productRepository.findById(productId).orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        if(images.isEmpty()) {
+            throw new IllegalAccessException("image no provider");
+        }
+        List<String> uploadedUrls;
+        try {
+            uploadedUrls = cloudinaryService.uploadImages(images);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to upload images", e);
+        }
+        List<ProductImage> productImages = uploadedUrls.stream()
+                .map(url -> ProductImage.builder()
+                        .product(product)
+                        .imageUrl(url)
+                        .build())
+                .toList();
+
+        productImageRepository.saveAll(productImages);
+
+        return productImages.stream()
+                .map(pi -> UploadProductImageDto.builder()
+                        .id(pi.getId())
+                        .productId(product.getId())
+                        .url(pi.getImageUrl())
+                        .build())
+                .toList();
+    }
+
+    @Override
     @Transactional
     public Optional<ProductDto> getById(UUID id) {
         Product product = productRepository.findById(id)
@@ -77,9 +111,7 @@ public class ProductServiceImpl implements ProductService {
                 .description(product.getDescription())
                 .thumbnail(product.getThumbnail())
                 .brandId(product.getBrand().getId())
-                .categoryId(product.getCategory().getId())
-                .colourIds(mapColourIds(product))
-                .colourNames(mapColourNames(product))
+                .colourDto(mapColour(product))
                 .createdDate(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())
                 .build();
@@ -90,6 +122,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
+    @Auditable(actions = AuditActions.UPDATE,
+            module = "PRODUCT",
+            description = "Updated Product")
     public Product update(UUID id, Product product) {
 
         Product findProduct = productRepository.findById(id)
@@ -132,8 +167,9 @@ public class ProductServiceImpl implements ProductService {
                         .discountPrice(p.getDiscountPrice())
                         .brandId(p.getBrand().getId())
                         .brandName(p.getBrand().getName())
-                        .colourIds(mapColourIds(p))
-                        .colourNames(mapColourNames(p))
+                        .productImages(mapProductImages(p))
+                        .colourDto(mapColour(p))
+                        .productImages(mapProductImages(p))
                         .categoryId(p.getCategory().getId())
                         .categoryName(p.getCategory().getName())
                         .isActive(p.getIsActive())
@@ -167,6 +203,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
+    @Auditable(actions = AuditActions.DELETE,
+            module = "PRODUCT",
+            description = "Deleted Product")
     public List<Product> deleted (UUID id) {
 
         Product product = productRepository
@@ -180,6 +219,9 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Auditable(actions = AuditActions.UPDATE,
+            module = "PRODUCT",
+            description = "Set Sale Price Product")
     public Product setSalePrice(UUID id, Product salePrice) {
         Product product = productRepository
                 .findById(id)
@@ -269,24 +311,34 @@ public class ProductServiceImpl implements ProductService {
                 .toList();
     }
 
-    private List<UUID> mapColourIds(Product product) {
-        if (product.getColours() == null) {
+    private List<UploadProductImageDto> mapProductImages(Product product) {
+        if (product == null || product.getImages() == null) {
             return List.of();
         }
-        return product.getColours()
-                .stream()
-                .map(Colour::getId)
+        return product.getImages().stream()
+                .map(img -> UploadProductImageDto.builder()
+                        .id(img.getId())
+                        .productId(product.getId())
+                        .url(img.getImageUrl())
+                        .build())
                 .toList();
     }
 
-    private List<String> mapColourNames(Product product) {
+    private List<ColourDto> mapColour(Product product) {
         if (product.getColours() == null) {
             return List.of();
         }
         return product.getColours()
                 .stream()
-                .map(Colour::getName)
+                .map(
+                        colour -> ColourDto
+                                .builder()
+                                .id(colour.getId())
+                                .name(colour.getName())
+                                .build()
+                )
                 .toList();
     }
+
 
 }

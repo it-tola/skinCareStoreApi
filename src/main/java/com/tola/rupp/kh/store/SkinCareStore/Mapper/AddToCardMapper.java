@@ -23,5 +23,6 @@ public interface AddToCardMapper {
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "updatedAt", source = "updatedAt")
     @Mapping(target = "isActive",source = "isActive")
+    @Mapping(target = "userId", source = "cart.user.id")
     CardItemsDto toResponse(CartItem cartItem);
 }

@@ -14,7 +14,7 @@ import java.util.UUID;
 @Repository
 public interface CardItemDetailRepository extends JpaRepository<CartItem , UUID> {
     Optional<CartItem> findByCartAndProduct(Cart cart, Product product);
-
+    List<CartItem> findByCart_User_Id(UUID userId);
 //    @NonNull List<CartItem> findAll();
 }
 

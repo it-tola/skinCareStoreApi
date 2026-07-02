@@ -19,7 +19,7 @@ public class PaymentMethod extends BaseEntity {
     @Column(name = "payment_method_id")
     private UUID id;
 
-    @Column(nullable = false,name = "payment_method")
-    private String name;
+    @Column(name = "payment_method")
+    private String paymentMethod;
 
 }

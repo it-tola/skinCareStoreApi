@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/addToCart")
@@ -18,11 +19,14 @@ public class AddToCartController {
     @PostMapping
     public ResponseEntity<SingleResponse<?>> addToCart(@RequestBody AddToCardDto dto) {
         addToCartService.addToCart(dto);
-        return ResponseEntity.ok(SingleResponse.success("Added to cart successfully",null));
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("Added to cart successfully",null));
     }
-    @GetMapping
-    public ResponseEntity<SingleResponse<List<CardItemsDto>>> getData() {
-        List<CardItemsDto> cartItems = addToCartService.getCartItems();
-        return ResponseEntity.ok(SingleResponse.success("get successfully",cartItems));
+    @GetMapping("/{id}")
+    public ResponseEntity<SingleResponse<List<CardItemsDto>>> getData(@PathVariable UUID id) {
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("get successfully", addToCartService.getCartItems(id)));
     }
 }

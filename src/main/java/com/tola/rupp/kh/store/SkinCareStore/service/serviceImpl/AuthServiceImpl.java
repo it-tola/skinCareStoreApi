@@ -61,10 +61,8 @@ public class AuthServiceImpl implements AuthService {
                 .lastName(registerRequest.getLastName())
                 .gender(registerRequest.getGender())
                 .status(UserStatus.PENDING)
-                .role(
-                        Role.valueOf(Optional.ofNullable(registerRequest.getRole())
-                                .orElse(String.valueOf(Role.ROLE_USER)))
-                )
+                .role(Role.valueOf(Optional.ofNullable(registerRequest.getRole())
+                                .orElse(String.valueOf(Role.ROLE_USER))))
                 .build();
 
         User savedUser = userRepository.save(user);

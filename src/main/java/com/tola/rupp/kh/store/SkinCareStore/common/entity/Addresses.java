@@ -16,19 +16,6 @@ public class Addresses extends BaseEntity {
     @Column(name = "address_id")
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
-    private User user;
-
-    @Column(name = "province")
-    private String province;
-
-    @Column(name = "city")
-    private String city;
-
-    @Column(name = "district")
-    private String district;
-
-    @Column(name = "street")
-    private String street;
+    @Column(name = "address_name")
+    private String address;
 }

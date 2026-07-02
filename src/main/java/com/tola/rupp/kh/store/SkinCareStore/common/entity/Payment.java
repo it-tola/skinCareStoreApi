@@ -6,20 +6,14 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 @Entity
-@Table(
-        name = "tbl_payments",
-        indexes = {
-                @Index(name = "idx_payment_order", columnList = "order_id"),
-                @Index(name = "idx_payment_reference", columnList = "transactionReference")
-        })
+@Table(name = "tbl_payments")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Payment  extends BaseEntity {
+public class Payment extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -41,8 +35,11 @@ public class Payment  extends BaseEntity {
     @Column(nullable = false)
     private PaymentStatus status = PaymentStatus.PENDING;
 
-    @Column(unique = true)
+    @Column(name = "transaction_reference", unique = true)
     private String transactionReference;
+
+    @Column(name = "bakong_md5", unique = true)
+    private String bakongMd5;
 
     private String gatewayTransactionId;
 
@@ -54,4 +51,5 @@ public class Payment  extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String failureReason;
+
 }

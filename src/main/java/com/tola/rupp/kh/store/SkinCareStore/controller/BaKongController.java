@@ -15,18 +15,18 @@ import java.util.Map;
 @RequestMapping("/krqr")
 @RequiredArgsConstructor
 public class BaKongController {
+
     private final BaKongService baKongService;
 
     @PostMapping("/generateQrcode")
-    public ResponseEntity<?> generateQrcode(@RequestBody BaKongDto baKongDto) {
-        return ResponseEntity.ok().body(baKongService.generateQrCode(baKongDto));
+    public ResponseEntity<?> generateQrcode(@RequestBody BaKongDto dto) {
+        return ResponseEntity.ok(baKongService.generateQrCode(dto));
     }
 
-    @PostMapping("checkPayment")
-    public ResponseEntity<?> checkPayment(@RequestBody Map<String , String> md5) {
-        String md5Value = md5.get("md5");
-        return ResponseEntity
-                .ok()
-                .body(baKongService.checkPayment(md5Value));
+    @PostMapping("/checkPayment")
+    public ResponseEntity<?> checkPayment(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(
+                baKongService.checkPayment(body.get("md5"))
+        );
     }
 }

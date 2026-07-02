@@ -73,12 +73,11 @@ twilio:
   mock-mode: ${TWILIO_MOCK_MODE:true}
 
 bakong:
-  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjoiMTQ0NmVlNmE2NDBiNDQ3YyJ9LCJpYXQiOjE3ODE5Mjc4NDIsImV4cCI6MTc4OTcwMzg0Mn0.D3ar7_tYRCITgD-oI_AU7W36tMiqQjVDaFDr0XeSmSc
-  bankAccountId: nam_tola1@bkrt
-  mobileNumber: "+855 963279360"
-  merchantName: Nam Tola
-  merchantCity: Phnom Penh
-
+  access-token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjoiMTQ0NmVlNmE2NDBiNDQ3YyJ9LCJpYXQiOjE3ODE5Mjc4NDIsImV4cCI6MTc4OTcwMzg0Mn0.D3ar7_tYRCITgD-oI_AU7W36tMiqQjVDaFDr0XeSmSc
+  bank-account-id: nam_tola1@bkrt
+  mobile-number: "+855 963279360"
+  merchant-name: Nam Tola
+  merchant-city: Phnom Penh
 aba:
   payway:
     url: https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase

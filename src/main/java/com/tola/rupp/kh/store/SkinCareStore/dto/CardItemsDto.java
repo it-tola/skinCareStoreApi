@@ -26,5 +26,6 @@ public class CardItemsDto{
     private String productName;
     private BigDecimal salePrice;
     private String thumbnail;
+    private String userId;
     private String productDescription;
 }
