@@ -39,8 +39,7 @@ public class Product extends BaseEntity {
     @JoinTable(
             name = "tbl_product_colours",
             joinColumns = @JoinColumn(name = "product_id"),
-            inverseJoinColumns = @JoinColumn(name = "colour_id")
-    )
+            inverseJoinColumns = @JoinColumn(name = "colour_id"))
     private List<Colour> colours = new ArrayList<>();
 
     @Column(length = 50, nullable = false,columnDefinition = "TEXT",name = "description")

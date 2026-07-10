@@ -1,12 +1,18 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
+import com.tola.rupp.kh.store.SkinCareStore.config.GoogleConfig;
 import com.tola.rupp.kh.store.SkinCareStore.config.jwt.service.JwtService;
+import com.tola.rupp.kh.store.SkinCareStore.dto.GoogleLoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
@@ -26,6 +32,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 
@@ -37,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final TwilioOtpService twilioOtpService;
+    private final GoogleConfig googleConfig;
     private final AuditService auditService;
 
     @Override
@@ -125,6 +133,51 @@ public class AuthServiceImpl implements AuthService {
                 user);
     }
 
+    @Override
+    public AuthResponse loginGoogle(GoogleLoginRequest request){
+
+        GoogleIdToken.Payload payload = verifyGoogleToken(request.getToken());
+        String firstName = (String) payload.get("given_name");
+        String lastName = (String) payload.get("family_name");
+        String email = payload.getEmail();
+        String name = (String) payload.get("name");
+        String avatar = (String) payload.get("picture");
+        User user = userRepository
+                        .findByEmail(email)
+                        .orElseGet(() -> {
+                            User newUser = new User();
+                            newUser.setEmail(email);
+                            newUser.setFirstName(firstName);
+                            newUser.setLastName(lastName);
+                            newUser.setAvatar(avatar);
+                            newUser.setProvider("GOOGLE");
+                            newUser.setProviderId(payload.getSubject());
+                            newUser.setRole(Role.ROLE_USER);
+                            newUser.setStatus(UserStatus.ACTIVE);
+                            return userRepository.save(newUser);
+                        });
+
+        return toAuthResponse(user);
+    }
+    private GoogleIdToken.Payload verifyGoogleToken(String token){
+        try {
+            GoogleIdTokenVerifier verifier =
+                    new GoogleIdTokenVerifier.Builder(
+                            new NetHttpTransport(),
+                            GsonFactory.getDefaultInstance())
+                            .setAudience(Collections.singletonList(googleConfig.getClientId()))
+                            .build();
+            GoogleIdToken idToken = verifier.verify(token);
+            if(idToken == null){
+                throw new RuntimeException("Invalid Google token");
+            }
+            return idToken.getPayload();
+        }catch(Exception e){
+            throw new RuntimeException("Google authentication failed");
+        }
+    }
+
+
     private AuthResponse toAuthResponse(User user) {
         return AuthResponse.builder()
                 .userId(user.getId())
@@ -133,6 +186,7 @@ public class AuthServiceImpl implements AuthService {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .role(user.getRole())
+                .avatar(user.getAvatar())
                 .status(user.getStatus())
                 .accessToken(jwtService.generateAccessToken(user))
                 .refreshToken(jwtService.generateRefreshToken(user))

@@ -4,6 +4,7 @@ import com.tola.rupp.kh.store.SkinCareStore.Mapper.OrderMapper;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Order;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ReportOrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,5 +27,17 @@ public class OrderController {
     @GetMapping
     public ResponseEntity<SingleResponse<List<OrderDto>>> getOrderProduct(){
         return ResponseEntity.ok(SingleResponse.success("Order Product Successfully",null));
+    }
+    @GetMapping("/report")
+    public ResponseEntity<SingleResponse<List<ReportOrderDto>>> getOrderReport(){
+        List<ReportOrderDto> reports = orderService.getOrderReport();
+
+        return ResponseEntity.ok(
+                SingleResponse.<List<ReportOrderDto>>builder()
+                        .success(true)
+                        .message("Order report retrieved successfully.")
+                        .data(reports)
+                        .build()
+        );
     }
 }

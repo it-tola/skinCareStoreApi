@@ -30,19 +30,19 @@ public class User extends BaseEntity implements UserDetails {
     @Column(nullable = false, unique = true,length = 50,name = "email")
     private String email;
 
-    @Column(nullable = false, unique = true,length = 50,name = "phone_number")
+    @Column(unique = true,length = 50,name = "phone_number")
     private String phoneNumber;
 
-    @Column(nullable = false,name = "password")
+    @Column(name = "password")
     private String password;
 
     @Column(nullable = false,length = 40,name = "first_name")
     private String firstName;
 
-    @Column(nullable = false,length = 40,name = "last_name")
+    @Column(length = 40,name = "last_name")
     private String lastName;
 
-    @Column(nullable = false,length = 40,name = "gender")
+    @Column(length = 40,name = "gender")
     private String gender;
 
     @Enumerated(EnumType.STRING)
@@ -52,6 +52,17 @@ public class User extends BaseEntity implements UserDetails {
     @Enumerated(EnumType.STRING)
     @Column(name = "role_name")
     private Role role;
+
+    @Column(name = "avatar")
+    private String avatar;
+
+
+    @Column(name = "provider")
+    private String provider;
+
+
+    @Column(name = "provider_id")
+    private String providerId;
 
     @Override
     public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
@@ -64,7 +75,7 @@ public class User extends BaseEntity implements UserDetails {
     @NullMarked
     public String getUsername() {
 
-        return phoneNumber;
+        return phoneNumber != null ? phoneNumber : email;
     }
 
     @Override

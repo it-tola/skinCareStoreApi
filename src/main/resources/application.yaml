@@ -88,3 +88,6 @@ cloudinary:
   cloud-name: dhbko4pck
   api-key: 791967188647332
   api-secret: cDa4goP1A8_hoSAvLqKv8eV6XaY
+google:
+  oauth:
+    client-id: 731941916866-ddbasncoom4l5s6bl88rl48pe2l7f1cd.apps.googleusercontent.com

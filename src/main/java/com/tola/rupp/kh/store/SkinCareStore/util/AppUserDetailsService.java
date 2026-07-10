@@ -17,13 +17,14 @@ public class AppUserDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     @NullMarked
-    public UserDetails loadUserByUsername(String phoneNumber) throws UsernameNotFoundException {
+    public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
 
-        User user = userRepository.findByPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with phone number: " + phoneNumber));
+        User user = userRepository.findByPhoneNumber(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with: " + identifier));
         return org.springframework.security.core.userdetails.User.builder()
-                .username(user.getPhoneNumber())
-                .password(user.getPassword())
+                .username(user.getPhoneNumber() != null ? user.getPhoneNumber() : user.getEmail())
+                .password(user.getPassword() != null ? user.getPassword() : "")
                 .authorities(user.getAuthorities())
                 .build();
     }

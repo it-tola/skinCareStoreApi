@@ -1,6 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.GoogleLoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
@@ -41,5 +42,10 @@ public class AuthController {
     public ResponseEntity<SingleResponse<Void>> verifyOtp(@Valid @RequestBody OtpVerifyRequest otpVerifyRequest) {
         authService.verifyOtp(otpVerifyRequest);
         return ResponseEntity.ok(SingleResponse.success("OTP verified successfully.", null));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<SingleResponse<AuthResponse>> googleLogin(@RequestBody GoogleLoginRequest request){
+        return ResponseEntity.ok(SingleResponse.success("signIn with google successfully",authService.loginGoogle(request)));
     }
 }

@@ -1,14 +1,13 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Mapper.OrderMapper;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.OrderItemDetailRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.OrderRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.ReportOrderMapper;
+import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.OrderStatus;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderItemDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ReportOrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.OrderService;
 import com.tola.rupp.kh.store.SkinCareStore.util.GenerateCodeNumber;
@@ -31,6 +30,8 @@ public class OrderServiceImpl implements OrderService {
     private final ProductRepository productRepository;
     private final GenerateCodeNumber generateCodeNumber;
     private final OrderMapper orderMapper;
+    private final ReportOrderMapper reportOrderMapper;
+    private final PaymentRepository paymentRepository;
 
     @Override
     @Transactional
@@ -83,5 +84,24 @@ public class OrderServiceImpl implements OrderService {
         Order finalOrder = orderRepository.save(savedOrder);
 
         return orderMapper.toDto(finalOrder);
+    }
+
+    @Override
+    public List<OrderDto> orderProducts(OrderDto orderDto) {
+        return List.of();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReportOrderDto> getOrderReport() {
+        return orderRepository.findAllByOrderByCreatedAtDesc()
+                .stream()
+                .flatMap(order -> {
+                    Payment payment = paymentRepository.findByOrder(order).orElse(null);
+                    PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
+                    return order.getOrderItemDetails().stream()
+                            .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
+                })
+                .toList();
     }
 }

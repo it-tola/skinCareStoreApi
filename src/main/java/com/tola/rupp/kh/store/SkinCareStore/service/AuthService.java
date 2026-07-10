@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.service;
 
+import com.tola.rupp.kh.store.SkinCareStore.dto.GoogleLoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
@@ -14,4 +15,6 @@ public interface AuthService {
     String sendOtp(OtpRequest otpRequest);
 
     void verifyOtp(OtpVerifyRequest otpVerifyRequest);
+
+    AuthResponse loginGoogle(GoogleLoginRequest request);
 }
