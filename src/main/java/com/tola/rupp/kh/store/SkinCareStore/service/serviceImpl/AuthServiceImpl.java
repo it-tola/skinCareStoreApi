@@ -91,8 +91,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse login(LoginRequest loginRequest) {
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
                 loginRequest.getPhoneNumber(),
-                loginRequest.getPassword()
-        ));
+                loginRequest.getPassword()));
 
         User user = userRepository.findByPhoneNumber(loginRequest.getPhoneNumber())
                 .orElseThrow(() -> new BadCredentialsException("Invalid phone number or password."));
@@ -165,7 +164,7 @@ public class AuthServiceImpl implements AuthService {
                     new GoogleIdTokenVerifier.Builder(
                             new NetHttpTransport(),
                             GsonFactory.getDefaultInstance())
-                            .setAudience(Collections.singletonList(googleConfig.getClientId()))
+                            .setAudience(googleConfig.getClientIds())
                             .build();
             GoogleIdToken idToken = verifier.verify(token);
             if(idToken == null){
@@ -176,7 +175,6 @@ public class AuthServiceImpl implements AuthService {
             throw new RuntimeException("Google authentication failed");
         }
     }
-
 
     private AuthResponse toAuthResponse(User user) {
         return AuthResponse.builder()

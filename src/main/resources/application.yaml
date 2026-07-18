@@ -6,10 +6,10 @@ server:
   port: 8080
   servlet:
     context-path: /api/v1
-
+  address: 0.0.0.0
 app:
   cors:
-    allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173}
+    allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173, http://tkl.test}
     allowed-methods:
       - GET
       - POST
@@ -90,4 +90,6 @@ cloudinary:
   api-secret: cDa4goP1A8_hoSAvLqKv8eV6XaY
 google:
   oauth:
-    client-id: 731941916866-ddbasncoom4l5s6bl88rl48pe2l7f1cd.apps.googleusercontent.com
+    client-ids:
+      - 731941916866-ddbasncoom4l5s6bl88rl48pe2l7f1cd.apps.googleusercontent.com
+      - 731941916866-v6bqsb3eekasrn170k700nis50c2tbto.apps.googleusercontent.com

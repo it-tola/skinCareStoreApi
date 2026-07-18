@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class AuditAspect {
-
     private final AuditService auditService;
 
     @AfterReturning(value = "@annotation(auditable)", returning = "result")

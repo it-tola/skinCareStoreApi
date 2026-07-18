@@ -48,7 +48,8 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests( auth -> auth
                         .requestMatchers("/auth/**",
                                 "/api/public/**",
-                                "/product/getAll")
+                                "/product/getAll",
+                                "/ws/**")
                         .permitAll()
                         .requestMatchers("/swagger-ui.html",
                                 "/swagger-ui/**",
