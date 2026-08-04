@@ -13,6 +13,7 @@ import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
 import com.tola.rupp.kh.store.SkinCareStore.specification.ProductFitter;
 import com.tola.rupp.kh.store.SkinCareStore.specification.ProductSpecification;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -75,19 +76,28 @@ public class ProductServiceImpl implements ProductService {
             throw new RuntimeException("Failed to upload images", e);
         }
         List<ProductImage> productImages = uploadedUrls.stream()
-                .map(url -> ProductImage.builder()
-                        .product(product)
-                        .imageUrl(url)
-                        .build())
+                .map(url -> {
+                    ProductImage image = ProductImage.builder()
+                            .product(product)
+                            .imageUrl(url)
+                            .sortOrder(0)
+                            .build();
+
+                    image.setIsActive(true);
+                    return image;
+                })
                 .toList();
 
-        productImageRepository.saveAll(productImages);
+        List<ProductImage> savedImages = productImageRepository.saveAll(productImages);
 
-        return productImages.stream()
+        return savedImages.stream()
                 .map(pi -> UploadProductImageDto.builder()
                         .id(pi.getId())
-                        .productId(product.getId())
+                        .productId(pi.getProduct().getId())
                         .url(pi.getImageUrl())
+                        .isActive(pi.getIsActive())
+                        .createdAt(pi.getCreatedAt())
+                        .updatedAt(pi.getUpdatedAt())
                         .build())
                 .toList();
     }
@@ -181,6 +191,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Page<ProductDto> getAll(Pageable pageable) {
         long total = productRepository.countByIsActiveTrue();
         List<ProductDto> content = getCachedContent(pageable);
@@ -264,6 +275,39 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findAll(spec, pageable);
     }
 
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<ProductDto> getAllProducts() {
+        return productRepository.findAll()
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public ProductDto getProductById(UUID id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));
+        return toDto(product);
+    }
+
+    // NOTE: assumes Brand/Category expose getName(). Adjust field names below
+    // to match your actual Brand/Category entities if they differ.
+    private ProductDto toDto(Product product) {
+        return ProductDto.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .brandName(product.getBrand() != null ? product.getBrand().getName() : null)
+                .categoryName(product.getCategory() != null ? product.getCategory().getName() : null)
+                .salePrice(product.getSalePrice())
+                .discountPrice(product.getDiscountPrice())
+                .availableStock(product.getAvailableStock())
+                .thumbnail(product.getThumbnail())
+                .build();
+    }
+
     private Category findCategory(Product product) {
         UUID categoryId = Optional.ofNullable(product)
                 .map(Product::getCategory)
@@ -339,6 +383,4 @@ public class ProductServiceImpl implements ProductService {
                 )
                 .toList();
     }
-
-
 }

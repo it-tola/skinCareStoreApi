@@ -15,6 +15,7 @@ public class ReportOrderDto {
 
     private UUID orderId;
     private String orderNumber;
+    private String orderStatus;
 
     private UUID productId;
     private String productName;
@@ -23,7 +24,6 @@ public class ReportOrderDto {
     private Integer quantity;
     private BigDecimal totalPrice;
 
-    private String orderStatus;
     private String paymentStatus;
 
     private UUID paymentMethodId;

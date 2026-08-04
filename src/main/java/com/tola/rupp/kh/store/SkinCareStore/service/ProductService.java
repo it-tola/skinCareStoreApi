@@ -33,4 +33,7 @@ public interface ProductService {
 
     Page<Product> getProduct(Map<String, String> param, Pageable pageable);
 
+    List<ProductDto> getAllProducts();
+
+    ProductDto getProductById(UUID id);
 }

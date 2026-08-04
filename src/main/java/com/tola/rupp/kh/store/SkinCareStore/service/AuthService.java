@@ -1,7 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.service;
 
-import com.tola.rupp.kh.store.SkinCareStore.dto.GoogleLoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.RegisterRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;

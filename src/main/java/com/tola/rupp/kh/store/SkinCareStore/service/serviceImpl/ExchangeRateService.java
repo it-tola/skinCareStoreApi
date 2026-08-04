@@ -1,6 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
-import com.tola.rupp.kh.store.SkinCareStore.dto.ExchangeResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.ExchangeResponse;
 import com.tola.rupp.kh.store.SkinCareStore.infrastructure.ExchangeMoneyInfrastructure;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;

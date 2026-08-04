@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
+import com.tola.rupp.kh.store.SkinCareStore.config.ratelimit.RateLimit;
 import com.tola.rupp.kh.store.SkinCareStore.dto.BaKongDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.BaKongService;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ public class BaKongController {
     private final BaKongService baKongService;
 
     @PostMapping("/generateQrcode")
+    @RateLimit(capacity = 10, refillTokens = 10, refillSeconds = 3600, keyType = RateLimit.KeyType.USER)
     public ResponseEntity<?> generateQrcode(@RequestBody BaKongDto dto) {
         return ResponseEntity.ok(baKongService.generateQrCode(dto));
     }

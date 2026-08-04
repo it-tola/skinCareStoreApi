@@ -1,7 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.Mapper;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.SupportConversation;
-import com.tola.rupp.kh.store.SkinCareStore.dto.SupportConversationResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.ChatResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -14,5 +14,5 @@ public interface SupportConversationMapper {
     @Mapping(target = "assignedAdminId", source = "assignedAdmin.id")
     @Mapping(target = "assignedAdminName", expression =
             "java(conversation.getAssignedAdmin() != null ? conversation.getAssignedAdmin().getFirstName() + \" \" + conversation.getAssignedAdmin().getLastName() : null)")
-    SupportConversationResponse toResponse(SupportConversation conversation);
+    ChatResponse.SupportConversationResponse toResponse(SupportConversation conversation);
 }

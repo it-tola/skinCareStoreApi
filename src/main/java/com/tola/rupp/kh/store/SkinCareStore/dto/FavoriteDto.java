@@ -21,6 +21,7 @@ public class FavoriteDto {
 
     private Integer availableStock;
     private BigDecimal salePrice;
+    private String thumbnail;
     private BigDecimal discountPrice;
 
     private UUID userId;

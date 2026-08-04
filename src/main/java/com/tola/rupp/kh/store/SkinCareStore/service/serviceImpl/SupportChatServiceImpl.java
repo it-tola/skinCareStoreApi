@@ -9,9 +9,9 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.SupportConversation;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.SupportMessage;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.SupportStatus;
-import com.tola.rupp.kh.store.SkinCareStore.dto.SendSupportMessageRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.SupportConversationResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.SendSupportMessageRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.SupportMessageResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.ChatResponse;
 import com.tola.rupp.kh.store.SkinCareStore.service.SupportChatService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -110,15 +110,13 @@ public class SupportChatServiceImpl implements SupportChatService {
 
         messagingTemplate.convertAndSend(
                 "/topic/support/user/" + conversation.getRequester().getId(),
-                response
-        );
-
+                response);
         return response;
     }
 
     @Override
     @Transactional
-    public List<SupportConversationResponse> getOpenQueue() {
+    public List<ChatResponse.SupportConversationResponse> getOpenQueue() {
         return conversationRepository.findByStatusOrderByCreatedAtAsc(SupportStatus.OPEN)
                 .stream()
                 .map(conversationMapper::toResponse)
@@ -127,7 +125,7 @@ public class SupportChatServiceImpl implements SupportChatService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SupportConversationResponse> getMyClaimedTickets() {
+    public List<ChatResponse.SupportConversationResponse> getMyClaimedTickets() {
         User admin = getCurrentUser();
         return conversationRepository
                 .findByAssignedAdminIdAndStatusOrderByLastMessageAtDesc(admin.getId(), SupportStatus.CLAIMED)
@@ -138,7 +136,7 @@ public class SupportChatServiceImpl implements SupportChatService {
 
     @Override
     @Transactional(readOnly = true)
-    public SupportConversationResponse getMyConversation() {
+    public ChatResponse.SupportConversationResponse getMyConversation() {
         User requester = getCurrentUser();
         return conversationRepository
                 .findFirstByRequesterIdAndStatusNotOrderByCreatedAtDesc(requester.getId(), SupportStatus.CLOSED)

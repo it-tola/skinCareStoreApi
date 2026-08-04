@@ -2,7 +2,7 @@ package com.tola.rupp.kh.store.SkinCareStore.controller;
 
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.AddToCardDto;
-import com.tola.rupp.kh.store.SkinCareStore.dto.CardItemsDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.OrderCartItemDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.AddToCartService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +24,23 @@ public class AddToCartController {
                         .success("Added to cart successfully",null));
     }
     @GetMapping("/{id}")
-    public ResponseEntity<SingleResponse<List<CardItemsDto>>> getData(@PathVariable UUID id) {
+    public ResponseEntity<SingleResponse<List<OrderCartItemDto>>> getData(@PathVariable UUID id) {
         return ResponseEntity
                 .ok(SingleResponse
                         .success("get successfully", addToCartService.getCartItems(id)));
+    }
+
+    @GetMapping
+    public ResponseEntity<SingleResponse<List<OrderCartItemDto>>> getAll() {
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("retrieved data successfully ",addToCartService.getOrderCartItemDetails()));
+    }
+
+        @GetMapping("/user/{userId}")
+    public ResponseEntity<SingleResponse<List<OrderCartItemDto>>> getByUser(@PathVariable UUID userId) {
+        return ResponseEntity
+                .ok(SingleResponse
+                        .success("data is retrieved by user ",addToCartService.getOrderCartItemDetailsByUser(userId)));
     }
 }

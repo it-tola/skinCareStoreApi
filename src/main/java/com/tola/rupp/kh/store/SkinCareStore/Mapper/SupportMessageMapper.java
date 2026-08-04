@@ -10,6 +10,7 @@ public interface SupportMessageMapper {
 
     @Mapping(target = "conversationId", source = "conversation.conversationId")
     @Mapping(target = "senderId", source = "sender.id")
+    @Mapping(target = "isRead",source = "isRead")
     @Mapping(target = "senderName", expression =
             "java(message.getSender().getFirstName() + \" \" + message.getSender().getLastName())")
     @Mapping(target = "senderIsAdmin", expression =

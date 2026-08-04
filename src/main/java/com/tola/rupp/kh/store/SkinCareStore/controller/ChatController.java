@@ -2,10 +2,20 @@ package com.tola.rupp.kh.store.SkinCareStore.controller;
 
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.*;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.ChatRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.SendSupportMessageRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.ChatResponse;
+import com.tola.rupp.kh.store.SkinCareStore.service.LlamaService;
 import com.tola.rupp.kh.store.SkinCareStore.service.SupportChatService;
+import com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl.ProductContextService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,67 +26,63 @@ import java.util.UUID;
 public class ChatController {
 
     private final SupportChatService supportChatService;
+    private final LlamaService llamaService;
+    private final ProductContextService buildContext;
 
-    /*
-       USER SEND MESSAGE
-       POST /chat/message
-       User is detected from JWT
-    */
     @PostMapping("/message")
     public ResponseEntity<SingleResponse<SupportMessageResponse>> sendUserMessage(@RequestBody SendSupportMessageRequest request) {
         return ResponseEntity
                 .ok(SingleResponse.success("chat successfully", supportChatService.sendUserMessage(request)));
     }
 
-    /*
-       ADMIN REPLY MESSAGE
-       POST /chat/admin/reply
-       Admin is detected from JWT
-    */
     @PostMapping("/admin/reply")
     public ResponseEntity<SingleResponse<SupportMessageResponse>> sendAdminReply(@RequestBody SendSupportMessageRequest request) {
         return ResponseEntity
                 .ok(SingleResponse.success("Reply successfully", supportChatService.sendAdminReply(request)));
     }
 
-    /*
-       ADMIN GET OPEN QUEUE
-       GET /chat/admin/queue
-    */
     @GetMapping("/admin/queue")
-    public ResponseEntity<SingleResponse<List<SupportConversationResponse>>> getOpenQueue() {
+    public ResponseEntity<SingleResponse<List<ChatResponse.SupportConversationResponse>>> getOpenQueue() {
         return ResponseEntity
                 .ok(SingleResponse.success("View Chat successfully", supportChatService.getOpenQueue()));
     }
 
-    /*
-       ADMIN GET HIS OWN CLAIMED CHAT
-       GET /chat/admin/my-tickets
-    */
     @GetMapping("/admin/my-tickets")
-    public ResponseEntity<SingleResponse<List<SupportConversationResponse>>> getMyTickets() {
+    public ResponseEntity<SingleResponse<List<ChatResponse.SupportConversationResponse>>> getMyTickets() {
         return ResponseEntity
                 .ok(SingleResponse.success("My ticket successfully", supportChatService.getMyClaimedTickets()));
     }
 
-    /*
-       BUYER: GET MY ACTIVE CONVERSATION
-       GET /chat/my-conversation
-    */
     @GetMapping("/my-conversation")
-    public ResponseEntity<SingleResponse<SupportConversationResponse>> getMyConversation() {
+    public ResponseEntity<SingleResponse<ChatResponse.SupportConversationResponse>> getMyConversation() {
         return ResponseEntity
                 .ok(SingleResponse.success("Conversation retrieved successfully", supportChatService.getMyConversation()));
     }
 
-    /*
-       GET MESSAGE HISTORY FOR ONE CONVERSATION
-       GET /chat/{conversationId}/messages
-       Buyer can view their own; admin can view any
-    */
     @GetMapping("/{conversationId}/messages")
     public ResponseEntity<SingleResponse<List<SupportMessageResponse>>> getMessages(@PathVariable UUID conversationId) {
         return ResponseEntity
                 .ok(SingleResponse.success("Messages retrieved successfully", supportChatService.getMessages(conversationId)));
+    }
+
+    @PostMapping("/ai")
+    public Mono<ChatResponse> chat(@Valid @RequestBody ChatRequest req, Authentication authentication) {
+        String authenticationName = authentication.getName();
+        String context = buildContext.buildContext(req.message());
+        return llamaService
+                .chat(context, req.message(), authenticationName)
+                .map(ChatResponse::new);
+    }
+
+    @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> chatStream(@Valid @RequestBody ChatRequest req, Authentication authentication) {
+        String authenticationName = authentication.getName();
+        String context = buildContext.buildContext(req.message());
+        return llamaService.chatStream(context, req.message(), authenticationName);
+    }
+
+    @GetMapping("/history/{sessionId}")
+    public List<ChatDto> getHistory(@PathVariable UUID sessionId) {
+        return llamaService.getMessagesBySessionId(sessionId);
     }
 }

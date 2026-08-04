@@ -49,6 +49,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/auth/**",
                                 "/api/public/**",
                                 "/product/getAll",
+                                "/chat/ai",
                                 "/ws/**")
                         .permitAll()
                         .requestMatchers("/swagger-ui.html",

@@ -13,7 +13,6 @@ public class AsyncConfig {
 
     @Bean
     public Executor executor(){
-
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(5);
         executor.setMaxPoolSize(10);

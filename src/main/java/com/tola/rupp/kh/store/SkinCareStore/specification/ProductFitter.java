@@ -14,11 +14,7 @@ public class ProductFitter {
     private String barcode;
     private Integer availableStock;
     private BigDecimal salePrice;
-
     private String brandName;
-
     private List<String> colourNames;
-
     private String categoryName;
-
 }

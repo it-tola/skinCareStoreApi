@@ -1,16 +1,10 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Mapper.AddToCardMapper;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.CardItemDetailRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.CardRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Cart;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.CartItem;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
+import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.AddToCardDto;
-import com.tola.rupp.kh.store.SkinCareStore.dto.CardItemsDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.OrderCartItemDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.AddToCartService;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
@@ -30,6 +24,7 @@ public class AddToCardServiceImpl implements AddToCartService {
     private final CardItemDetailRepository cardItemDetailRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
+    private final OrderRepository orderRepository;
 
     @Override
     public void addToCart( AddToCardDto addToCardDto) {
@@ -42,13 +37,13 @@ public class AddToCardServiceImpl implements AddToCartService {
                         .getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        Cart cart = cardRepository.findByUser(user)
-                .orElseGet(() -> {Cart card = Cart
+        Cart cart = cardRepository.findByUser(user).orElseGet(() -> {
+                            Cart card = Cart
                             .builder()
                             .user(user)
                             .build();
                     return cardRepository.save(card);
-                });
+        });
 
         Optional<CartItem> andProduct = cardItemDetailRepository
                 .findByCartAndProduct(cart, product);
@@ -67,19 +62,40 @@ public class AddToCardServiceImpl implements AddToCartService {
                     .product(product)
                     .quantity(addToCardDto.getQuantity())
                     .build();
-
         }
         cardItemDetailRepository.save(cartItem);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CardItemsDto> getCartItems(UUID userId) {
-
+    public List<OrderCartItemDto> getCartItems(UUID userId) {
         return cardItemDetailRepository.findByCart_User_Id(userId)
                 .stream()
-                .map(AddToCardMapper.INSTANCE::toResponse)
+                .map(AddToCardMapper.INSTANCE::toDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderCartItemDto> getOrderCartItemDetails() {
+        List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
+        return buildDtoList(orders);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderCartItemDto> getOrderCartItemDetailsByUser(UUID userId) {
+        List<Order> orders = orderRepository.findByUser_IdOrderByCreatedAtDesc(userId);
+        return buildDtoList(orders);
+    }
+
+    private List<OrderCartItemDto> buildDtoList(List<Order> orders) {
+        return orders.stream()
+                .flatMap(order -> {
+                    List<CartItem> cartItems = cardItemDetailRepository.findByCart_User_Id(order.getUser().getId());
+                    return cartItems.stream()
+                            .map(cartItem -> AddToCardMapper.INSTANCE.toDto(order, cartItem));
+                }).toList();
     }
 
 }

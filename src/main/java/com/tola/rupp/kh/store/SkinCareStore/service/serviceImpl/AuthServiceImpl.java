@@ -12,8 +12,8 @@ import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.GoogleConfig;
 import com.tola.rupp.kh.store.SkinCareStore.config.jwt.service.JwtService;
-import com.tola.rupp.kh.store.SkinCareStore.dto.GoogleLoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.RegisterRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;
@@ -32,7 +32,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 

@@ -23,5 +23,6 @@ public interface FavoriteMapper {
     @Mapping(target = "salePrice",source = "product.salePrice")
     @Mapping(target = "discountPrice",source = "product.discountPrice")
     @Mapping(target = "productDescription",source = "product.description")
+    @Mapping(target = "thumbnail",source = "product.thumbnail")
     FavoriteDto toDto(Favorite favorite);
 }

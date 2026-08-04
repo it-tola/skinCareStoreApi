@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -103,5 +104,32 @@ public class OrderServiceImpl implements OrderService {
                             .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
                 })
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReportOrderDto> findByUserOrderReport(UUID userId) {
+      userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("This user not found with" + userId));
+
+       return orderRepository.findAll()
+                .stream()
+                .flatMap(
+                        order -> {
+                            Payment payment = paymentRepository.findByOrder(order).orElse(null);
+                            PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
+                            return order.getOrderItemDetails().stream()
+                                    .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
+                        }
+                ).toList();
+    }
+
+    @Override
+    public Order updateStatusOrder(UUID id, Order order) {
+        Order orderNotFound = orderRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        orderNotFound.setOrderStatus(order.getOrderStatus());
+        return orderRepository.save(orderNotFound);
     }
 }

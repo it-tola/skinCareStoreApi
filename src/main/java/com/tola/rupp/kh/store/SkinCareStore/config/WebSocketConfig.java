@@ -10,14 +10,12 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-    public WebSocketConfig() {
-        System.out.println("===== WebSocketConfig LOADED =====");
-    }
+//    public WebSocketConfig() {
+//        System.out.println("===== WebSocketConfig LOADED =====");
+//    }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-
-        System.out.println("===== Registering /ws =====");
 
         registry.addEndpoint("/ws")
                 .setAllowedOriginPatterns("*")

@@ -1,8 +1,9 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
+import com.tola.rupp.kh.store.SkinCareStore.config.ratelimit.RateLimit;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
-import com.tola.rupp.kh.store.SkinCareStore.dto.GoogleLoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.RegisterRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;
@@ -23,28 +24,33 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("register")
+    @RateLimit(capacity = 5, refillTokens = 5, refillSeconds = 60, keyType = RateLimit.KeyType.IP)
     public ResponseEntity<SingleResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest registerRequest) {
         return ResponseEntity.ok(SingleResponse.success("Registered successfully. Verify OTP before login.", authService.register(registerRequest)));
     }
 
     @PostMapping("login")
+    @RateLimit(capacity = 5, refillTokens = 5, refillSeconds = 60, keyType = RateLimit.KeyType.IP)
     public ResponseEntity<SingleResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest loginRequest) {
         return ResponseEntity.ok(SingleResponse.success("Logged in successfully.", authService.login(loginRequest)));
     }
 
     @PostMapping("otp/send")
+    @RateLimit(capacity = 3, refillTokens = 3, refillSeconds = 300)
     public ResponseEntity<SingleResponse<String>> sendOtp(@Valid @RequestBody OtpRequest otpRequest) {
         String mockOtp = authService.sendOtp(otpRequest);
         return ResponseEntity.ok(SingleResponse.success("OTP sent successfully.", mockOtp));
     }
 
     @PostMapping("otp/verify")
+    @RateLimit(capacity = 5, refillTokens = 5, refillSeconds = 60, keyType = RateLimit.KeyType.IP)
     public ResponseEntity<SingleResponse<Void>> verifyOtp(@Valid @RequestBody OtpVerifyRequest otpVerifyRequest) {
         authService.verifyOtp(otpVerifyRequest);
         return ResponseEntity.ok(SingleResponse.success("OTP verified successfully.", null));
     }
 
     @PostMapping("/google")
+    @RateLimit(capacity = 5, refillTokens = 5, refillSeconds = 60, keyType = RateLimit.KeyType.IP)
     public ResponseEntity<SingleResponse<AuthResponse>> googleLogin(@RequestBody GoogleLoginRequest request){
         return ResponseEntity.ok(SingleResponse.success("signIn with google successfully",authService.loginGoogle(request)));
     }

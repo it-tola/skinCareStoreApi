@@ -77,24 +77,6 @@ public interface ProductMapper {
                 .map(Colour::getName)
                 .toList();
     }
-//    default List<String> mapProductImageName(Product product) {
-//        if (product == null || product.getImages() == null) {
-//            return Collections.emptyList();
-//        }
-//        return product.getImages()
-//                .stream()
-//                .map(ProductImage::getImageUrl)
-//                .toList();
-//    }
-//    default List<UUID> mapProductImageId(Product product) {
-//        if (product == null || product.getImages() == null) {
-//            return Collections.emptyList();
-//        }
-//        return product.getImages()
-//                .stream()
-//                .map(ProductImage::getId)
-//                .toList();
-//    }
 
     default List<UploadProductImageDto> mapProductImages(Product product) {
         if (product == null || product.getImages() == null) {
@@ -103,7 +85,11 @@ public interface ProductMapper {
         return product.getImages().stream()
                 .map(img -> UploadProductImageDto.builder()
                         .id(img.getId())
+                        .productId(img.getProduct().getId())
                         .url(img.getImageUrl())
+                        .isActive(img.getIsActive())
+                        .createdAt(img.getCreatedAt())
+                        .updatedAt(img.getUpdatedAt())
                         .build())
                 .toList();
     }
@@ -115,6 +101,9 @@ public interface ProductMapper {
         return product.getColours().stream()
                 .map(img -> ColourDto.builder()
                         .id(img.getId())
+                        .updatedAt(img.getUpdatedAt())
+                        .isActive(img.getIsActive())
+                        .createdAt(img.getCreatedAt())
                         .name(img.getName())
                         .build())
                 .toList();

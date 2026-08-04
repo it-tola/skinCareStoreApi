@@ -33,4 +33,5 @@ public class CartItem extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private Integer quantity = 1;
+
 }

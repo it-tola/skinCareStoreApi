@@ -35,10 +35,10 @@ public class ProductController {
     private final ProductImportHistoryMapper productImportHistoryMapper;
     private final ProductImportHistoryService productImportHistoryService;
     private final CloudinaryService cloudinaryService;
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SingleResponse<ProductDto>> create(@ModelAttribute @Validated ProductDto productDto,
                                                              @RequestParam("image") MultipartFile image){
-
         String uploadImage = cloudinaryService.uploadImage(image);
 
         Product request = ProductMapper.INSTANCE.toRequest(productDto);

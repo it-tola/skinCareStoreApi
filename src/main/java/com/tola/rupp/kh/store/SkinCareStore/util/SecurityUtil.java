@@ -10,15 +10,12 @@ public class SecurityUtil {
         Authentication authentication = SecurityContextHolder
                 .getContext()
                 .getAuthentication();
-
         if (authentication == null || !authentication.isAuthenticated()) {
             return "SYSTEM";
         }
-
         if ("anonymousUser".equals(authentication.getPrincipal())) {
             return "SYSTEM";
         }
-
         return authentication.getName();
     }
 }

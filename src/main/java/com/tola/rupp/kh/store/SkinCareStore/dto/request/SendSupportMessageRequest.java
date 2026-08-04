@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.dto;
+package com.tola.rupp.kh.store.SkinCareStore.dto.request;
 
 import lombok.Getter;
 import lombok.Setter;

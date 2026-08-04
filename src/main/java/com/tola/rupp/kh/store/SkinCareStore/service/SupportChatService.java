@@ -1,8 +1,8 @@
 package com.tola.rupp.kh.store.SkinCareStore.service;
 
-import com.tola.rupp.kh.store.SkinCareStore.dto.SendSupportMessageRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.SupportConversationResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.SendSupportMessageRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.SupportMessageResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.ChatResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,13 +16,13 @@ public interface SupportChatService {
     SupportMessageResponse sendAdminReply(SendSupportMessageRequest request);
 
     // shared queue: unclaimed tickets, visible to every admin
-    List<SupportConversationResponse> getOpenQueue();
+    List<ChatResponse.SupportConversationResponse> getOpenQueue();
 
     // an individual admin's own claimed tickets
-    List<SupportConversationResponse> getMyClaimedTickets();
+    List<ChatResponse.SupportConversationResponse> getMyClaimedTickets();
 
     // buyer: fetch their own active conversation (or null if none yet)
-    SupportConversationResponse getMyConversation();
+    ChatResponse.SupportConversationResponse getMyConversation();
 
     // full message history for one conversation (requester or assigned admin only)
     List<SupportMessageResponse> getMessages(UUID conversationId);

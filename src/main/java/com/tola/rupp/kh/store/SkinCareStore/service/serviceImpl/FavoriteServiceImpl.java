@@ -58,12 +58,14 @@ public class FavoriteServiceImpl implements FavoriteService {
                         .discountPrice(p.getProduct().getDiscountPrice())
                         .availableStock(p.getProduct().getAvailableStock())
                         .salePrice(p.getProduct().getSalePrice())
+                        .thumbnail(p.getProduct().getThumbnail())
                         .userId(p.getUser().getId())
                         .build()
                 )
                 .getContent();
     }
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public PageImpl<FavoriteDto> getAll(Pageable pageable) {
         long total = favoriteRepository.countByIsActiveTrue();
         List<FavoriteDto> content = getCachedContent(pageable);

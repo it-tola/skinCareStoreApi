@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.dto;
+package com.tola.rupp.kh.store.SkinCareStore.dto.response;
 
 import java.util.Map;
 

@@ -20,5 +20,6 @@ public class SupportMessageResponse {
     private String senderName;
     private boolean senderIsAdmin;
     private String message;
+    private Boolean isRead;
     private LocalDateTime createdAt;
 }
