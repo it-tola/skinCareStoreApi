@@ -22,18 +22,6 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Telegram bot with:
- *  - /start command — shows the product list immediately
- *  - /list command — re-shows the product list
- *  - tap-to-view product detail, including thumbnail image where available,
- *    with a "Back to list" button
- *
- * NOTE: SendPhoto is only attempted when the thumbnail looks like an absolute
- * http(s) URL. If Telegram still can't fetch/parse it as an image, we catch
- * the TelegramApiException locally and fall back to a text-only detail view
- * instead of letting the exception bubble up and kill the whole update.
- */
 @Component
 public class ProductTelegramBot extends TelegramLongPollingBot {
 
@@ -106,10 +94,6 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
         }
     }
 
-    /**
-     * Re-shows the list. A previous item view may have been a photo message,
-     * which can't be edited back into plain text, so we delete it and send fresh.
-     */
     private void showList(long chatId, int messageId) throws TelegramApiException {
         try {
             execute(EditMessageText.builder()
@@ -180,12 +164,6 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
                 .build());
     }
 
-    /**
-     * Telegram's SendPhoto-by-URL only works reliably with an absolute,
-     * publicly reachable http(s) URL that resolves directly to image bytes.
-     * Relative paths, blank values, or non-http(s) schemes are rejected here
-     * up front so we never even attempt the call with bad data.
-     */
     private boolean isValidImageUrl(String url) {
         return url != null
                 && !url.isBlank()

@@ -11,7 +11,8 @@ import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.GoogleConfig;
-import com.tola.rupp.kh.store.SkinCareStore.config.jwt.service.JwtService;
+import com.tola.rupp.kh.store.SkinCareStore.exception.TooManyAttemptsException;
+import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
@@ -45,13 +46,12 @@ public class AuthServiceImpl implements AuthService {
     private final TwilioOtpService twilioOtpService;
     private final GoogleConfig googleConfig;
     private final AuditService auditService;
+    private final LoginAttemptService loginAttemptService;
 
     @Override
     @Transactional
     @CacheEvict(value = "register", allEntries = true)
-    @Auditable(actions = AuditActions.REGISTER,
-            module = "REGISTER",
-            description = "Register Account")
+    @Auditable(actions = AuditActions.REGISTER, module = "REGISTER", description = "Register Account")
     public AuthResponse register(RegisterRequest registerRequest) {
         if (userRepository.existsByEmail(registerRequest.getEmail())) {
             throw new DuplicateResourceException("Email is already registered.");
@@ -67,6 +67,7 @@ public class AuthServiceImpl implements AuthService {
                 .firstName(registerRequest.getFirstName())
                 .lastName(registerRequest.getLastName())
                 .gender(registerRequest.getGender())
+                .provider("System TKL")
                 .status(UserStatus.PENDING)
                 .role(Role.valueOf(Optional.ofNullable(registerRequest.getRole())
                                 .orElse(String.valueOf(Role.ROLE_USER))))
@@ -84,13 +85,21 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     @CacheEvict(value = "login", allEntries = true)
-    @Auditable(actions = AuditActions.LOGIN,
-            module = "LOGIN",
-            description = "Login Account")
-    public AuthResponse login(LoginRequest loginRequest) {
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                loginRequest.getPhoneNumber(),
-                loginRequest.getPassword()));
+    @Auditable(actions = AuditActions.LOGIN, module = "LOGIN", description = "Login Account")
+    public AuthResponse login(LoginRequest loginRequest, String ip) {
+
+        if (loginAttemptService.isBlocked(ip)) {
+            throw new TooManyAttemptsException(loginAttemptService.getBlockMessage(ip));
+        }
+
+        try {
+            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                    loginRequest.getPhoneNumber(),
+                    loginRequest.getPassword()));
+        } catch (BadCredentialsException e) {
+            loginAttemptService.loginFailed(ip);
+            throw e;
+        }
 
         User user = userRepository.findByPhoneNumber(loginRequest.getPhoneNumber())
                 .orElseThrow(() -> new BadCredentialsException("Invalid phone number or password."));
@@ -98,7 +107,7 @@ public class AuthServiceImpl implements AuthService {
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new DisabledException("Account is not active. Verify OTP before login.");
         }
-
+        loginAttemptService.loginSucceeded(ip);
         auditService.save(AuditActions.LOGIN, "AUTH", "User logged in",
                 null,
                 Map.of("email", user.getEmail(), "status", user.getStatus()),
@@ -115,6 +124,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
+    @Auditable(actions = AuditActions.LOGIN, module = "Veritfy Otp", description = "Verify Otp account")
     public void verifyOtp(OtpVerifyRequest otpVerifyRequest) {
         User user = userRepository.findByPhoneNumber(otpVerifyRequest.getPhoneNumber())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with phone number: " + otpVerifyRequest.getPhoneNumber()));
@@ -138,7 +148,6 @@ public class AuthServiceImpl implements AuthService {
         String firstName = (String) payload.get("given_name");
         String lastName = (String) payload.get("family_name");
         String email = payload.getEmail();
-        String name = (String) payload.get("name");
         String avatar = (String) payload.get("picture");
         User user = userRepository
                         .findByEmail(email)

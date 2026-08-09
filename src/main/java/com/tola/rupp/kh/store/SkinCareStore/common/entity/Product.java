@@ -2,6 +2,7 @@ package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -40,6 +41,7 @@ public class Product extends BaseEntity {
             name = "tbl_product_colours",
             joinColumns = @JoinColumn(name = "product_id"),
             inverseJoinColumns = @JoinColumn(name = "colour_id"))
+    @BatchSize(size = 50)
     private List<Colour> colours = new ArrayList<>();
 
     @Column(length = 50, nullable = false,columnDefinition = "TEXT",name = "description")
@@ -62,6 +64,7 @@ public class Product extends BaseEntity {
     private String thumbnail;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
     private List<ProductImage> images = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.EAGER)

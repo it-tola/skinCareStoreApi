@@ -1,100 +1,108 @@
 package com.tola.rupp.kh.store.SkinCareStore.exception;
 
-import org.apache.coyote.BadRequestException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.tola.rupp.kh.store.SkinCareStore.data.ErrorResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.stream.Collectors;
 
-
+@Slf4j
 @RestControllerAdvice
 public class GlobalException {
 
-    private static final Logger log = LoggerFactory.getLogger(GlobalException.class);
-
+    // ---- Malformed request body / bad JSON ----
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidJson(HttpMessageNotReadableException ex) {
+    public ResponseEntity<ErrorResponse<Void>> handleInvalidJson(HttpMessageNotReadableException ex) {
         String message = "Invalid request body.";
         if (ex.getMessage() != null && ex.getMessage().contains("UUID")) {
             message = "Invalid UUID format. Please provide a valid UUID.";
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), message, LocalDateTime.now()));
+                .body(ErrorResponse.error(HttpStatus.BAD_REQUEST, message));
     }
 
-    @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex) {
+    // ---- Bean validation (@Valid on request DTOs) ----
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse<Map<String, String>>> handleValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
+                .collect(Collectors.toMap(
+                        FieldError::getField,
+                        fe -> fe.getDefaultMessage() != null ? fe.getDefaultMessage() : "Invalid value",
+                        (existing, replacement) -> existing
+                ));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage(), LocalDateTime.now()));
+                .body(ErrorResponse.error(HttpStatus.BAD_REQUEST, "Validation failed", fieldErrors));
     }
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ex.getMessage(), LocalDateTime.now()));
+    // ---- Your own domain exceptions: TooManyAttempts, DuplicateResource, ResourceNotFound, BadRequest, etc. ----
+    @ExceptionHandler(BaseException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleBaseException(BaseException ex) {
+        log.warn("Handled [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return ResponseEntity.status(ex.getStatus())
+                .body(ErrorResponse.error(ex.getStatus(), ex.getMessage()));
     }
 
-    @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ErrorResponse> handleDuplicateResource(DuplicateResourceException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage(), LocalDateTime.now()));
+    // ---- Spring Security ----
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ErrorResponse.error(HttpStatus.UNAUTHORIZED, "Invalid phone number or password."));
     }
 
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleDisabled(DisabledException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ErrorResponse.error(HttpStatus.FORBIDDEN, ex.getMessage()));
+    }
+
+    // ---- Database constraint violations ----
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
+    public ResponseEntity<ErrorResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
         String message = "Duplicate entry — this record already exists.";
         if (ex.getMessage() != null && ex.getMessage().contains("uq_product_supplier")) {
             message = "This product already exists for the given supplier.";
         }
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), message, LocalDateTime.now()));
+                .body(ErrorResponse.error(HttpStatus.CONFLICT, message));
     }
 
-
+    // ---- Async timeouts ----
     @ExceptionHandler(AsyncRequestTimeoutException.class)
-    public ResponseEntity<Map<String, Object>> handleAsyncTimeout(AsyncRequestTimeoutException e) {
-        log.warn("Async request timed out", e);
-        return ResponseEntity
-                .status(HttpStatus.GATEWAY_TIMEOUT)
-                .body(errorBody(HttpStatus.GATEWAY_TIMEOUT, "Request took too long. Please try again."));
+    public ResponseEntity<ErrorResponse<Void>> handleAsyncTimeout(AsyncRequestTimeoutException ex) {
+        log.warn("Async request timed out", ex);
+        return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
+                .body(ErrorResponse.error(HttpStatus.GATEWAY_TIMEOUT, "Request took too long. Please try again."));
     }
 
+    // ---- Explicit ResponseStatusException thrown anywhere in the app ----
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException e) {
-        HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
+    public ResponseEntity<ErrorResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
         if (status == null) {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
         }
-        log.warn("Handled exception: {} - {}", status, e.getReason());
-        return ResponseEntity
-                .status(status)
-                .body(errorBody(status, e.getReason() != null ? e.getReason() : status.getReasonPhrase()));
+        log.warn("Handled ResponseStatusException: {} - {}", status, ex.getReason());
+        return ResponseEntity.status(status)
+                .body(ErrorResponse.error(status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase()));
     }
 
+    // ---- Fallback: anything unhandled ----
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneric(Exception e) {
-        log.error("Unhandled exception", e);
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorBody(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later."));
-    }
-
-    private Map<String, Object> errorBody(HttpStatus status, String message) {
-        return Map.of(
-                "status", status.value(),
-                "error", status.getReasonPhrase(),
-                "message", message,
-                "timestamp", Instant.now().toString()
-        );
+    public ResponseEntity<ErrorResponse<Void>> handleGeneric(Exception ex) {
+        log.error("Unhandled exception", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorResponse.error(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later."));
     }
 }

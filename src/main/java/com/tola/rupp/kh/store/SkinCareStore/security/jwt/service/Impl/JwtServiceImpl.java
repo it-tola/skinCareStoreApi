@@ -1,7 +1,7 @@
-package com.tola.rupp.kh.store.SkinCareStore.config.jwt.service.Impl;
+package com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.Impl;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
-import com.tola.rupp.kh.store.SkinCareStore.config.jwt.service.JwtService;
+import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

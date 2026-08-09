@@ -10,7 +10,7 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpVerifyRequest;
 public interface AuthService {
     AuthResponse register(RegisterRequest registerRequest);
 
-    AuthResponse login(LoginRequest loginRequest);
+    AuthResponse login(LoginRequest loginRequest ,String ip);
 
     String sendOtp(OtpRequest otpRequest);
 

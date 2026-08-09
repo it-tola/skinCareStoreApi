@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.config.ratelimit;
+package com.tola.rupp.kh.store.SkinCareStore.security.ratelimit;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

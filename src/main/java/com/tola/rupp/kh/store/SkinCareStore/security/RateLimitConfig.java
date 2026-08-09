@@ -1,7 +1,6 @@
-package com.tola.rupp.kh.store.SkinCareStore.config;
+package com.tola.rupp.kh.store.SkinCareStore.security;
 
 import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
-import io.github.bucket4j.distributed.proxy.ClientSideConfig;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.bucket4j.redis.lettuce.cas.LettuceBasedProxyManager;
 import io.lettuce.core.RedisClient;

@@ -1,6 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.ratelimit.RateLimit;
+import com.tola.rupp.kh.store.SkinCareStore.security.ratelimit.RateLimit;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
@@ -9,6 +9,7 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpVerifyRequest;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -29,10 +30,19 @@ public class AuthController {
         return ResponseEntity.ok(SingleResponse.success("Registered successfully. Verify OTP before login.", authService.register(registerRequest)));
     }
 
-    @PostMapping("login")
-    @RateLimit(capacity = 5, refillTokens = 5, refillSeconds = 60, keyType = RateLimit.KeyType.IP)
-    public ResponseEntity<SingleResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest loginRequest) {
-        return ResponseEntity.ok(SingleResponse.success("Logged in successfully.", authService.login(loginRequest)));
+    @PostMapping("/login")
+    public ResponseEntity<SingleResponse<AuthResponse>> login(@RequestBody @Valid LoginRequest loginRequest, HttpServletRequest request) {
+
+        String ip = extractClientIp(request);
+        return ResponseEntity.ok(SingleResponse.success("Login Successfully",authService.login(loginRequest, ip)));
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String xfHeader = request.getHeader("X-Forwarded-For");
+        if (xfHeader == null || xfHeader.isEmpty()) {
+            return request.getRemoteAddr();
+        }
+        return xfHeader.split(",")[0].trim();
     }
 
     @PostMapping("otp/send")

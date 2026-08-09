@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.config.jwt.service;
+package com.tola.rupp.kh.store.SkinCareStore.security.jwt.service;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import org.springframework.security.core.userdetails.UserDetails;

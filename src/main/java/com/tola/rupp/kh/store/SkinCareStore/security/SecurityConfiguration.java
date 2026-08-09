@@ -1,8 +1,8 @@
-package com.tola.rupp.kh.store.SkinCareStore.config;
+package com.tola.rupp.kh.store.SkinCareStore.security;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.handler.CustomAccessDeniedHandler;
-import com.tola.rupp.kh.store.SkinCareStore.config.handler.CustomAuthenticationEntryPoint;
-import com.tola.rupp.kh.store.SkinCareStore.config.jwt.JwtAuthenticationFilter;
+import com.tola.rupp.kh.store.SkinCareStore.security.handler.CustomAccessDeniedHandler;
+import com.tola.rupp.kh.store.SkinCareStore.security.handler.CustomAuthenticationEntryPoint;
+import com.tola.rupp.kh.store.SkinCareStore.security.jwt.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -24,7 +24,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.util.*;
 
 @RestController
@@ -78,14 +77,9 @@ public class ProductController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<MultipleResponse<ProductDto>> getProduct(
-            @RequestParam Map<String, String> params,
-            Pageable pageable) {
-
-        Page<ProductDto> products = productService.getProduct(params, pageable)
-                .map(ProductMapper.INSTANCE::toResponse);
-
-        return ResponseEntity.ok(MultipleResponse.success("Find Items successfully", products));
+    public MultipleResponse<ProductDto> searchProducts(@RequestParam(required = false) String search, Pageable pageable) {
+        Page<ProductDto> productDtos = productService.searchProducts(search, pageable);
+        return MultipleResponse.success("See product for filter", productDtos);
     }
 
     @GetMapping

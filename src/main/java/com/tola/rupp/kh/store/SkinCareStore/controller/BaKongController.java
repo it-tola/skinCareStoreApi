@@ -1,6 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.ratelimit.RateLimit;
+import com.tola.rupp.kh.store.SkinCareStore.security.ratelimit.RateLimit;
 import com.tola.rupp.kh.store.SkinCareStore.dto.BaKongDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.BaKongService;
 import lombok.RequiredArgsConstructor;

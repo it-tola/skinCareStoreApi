@@ -31,9 +31,11 @@ public interface ProductService {
 
     Product setSalePrice(UUID id, Product  salePrice);
 
-    Page<Product> getProduct(Map<String, String> param, Pageable pageable);
+//    Page<Product> getProduct(Map<String, String> param, Pageable pageable);
 
     List<ProductDto> getAllProducts();
 
     ProductDto getProductById(UUID id);
+
+    Page<ProductDto> searchProducts(String search, Pageable pageable);
 }

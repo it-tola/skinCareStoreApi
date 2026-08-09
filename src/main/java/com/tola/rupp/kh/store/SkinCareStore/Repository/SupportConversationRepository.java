@@ -41,8 +41,7 @@ public interface SupportConversationRepository extends JpaRepository<SupportConv
         c.status = :status,
         c.claimedAt = :claimedAt
     WHERE c.conversationId = :conversationId
-    AND c.assignedAdmin IS NULL
-""")
+    AND c.assignedAdmin IS NULL""")
     int tryClaim(
             @Param("conversationId") UUID conversationId,
             @Param("admin") User admin,

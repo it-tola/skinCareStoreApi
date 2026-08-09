@@ -57,7 +57,6 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
                                 : "QR generation failed"
                 );
             }
-
             Order order = orderRepository.findById(dto.orderId())
                     .orElseThrow(() -> new RuntimeException("Order not found"));
 
@@ -120,21 +119,15 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
             );
 
             Map result = response.getBody();
-
             Payment payment = paymentRepository.findByBakongMd5(md5)
                     .orElseThrow(() -> new RuntimeException("Payment not found"));
-
-            boolean success = result != null &&
-                    "0".equals(String.valueOf(result.get("responseCode")));
-
+            boolean success = result != null && "0".equals(String.valueOf(result.get("responseCode")));
             if (success) {
                 payment.setStatus(PaymentStatus.PAID);
                 payment.setPaidAt(LocalDateTime.now());
                 paymentRepository.save(payment);
             }
-
             return result;
-
         } catch (Exception e) {
             return Map.of("error", e.getMessage());
         }

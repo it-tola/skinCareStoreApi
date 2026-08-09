@@ -11,10 +11,8 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
-import com.tola.rupp.kh.store.SkinCareStore.specification.ProductFitter;
 import com.tola.rupp.kh.store.SkinCareStore.specification.ProductSpecification;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -22,10 +20,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
@@ -40,6 +38,7 @@ public class ProductServiceImpl implements ProductService {
     private final ColourRepository colourRepository;
     private final CloudinaryService cloudinaryService;
     private final ProductImageRepository productImageRepository;
+    private final ProductMapper productMapper;
 
     @Override
     @Transactional
@@ -132,9 +131,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
-    @Auditable(actions = AuditActions.UPDATE,
-            module = "PRODUCT",
-            description = "Updated Product")
+    @Auditable(actions = AuditActions.UPDATE, module = "PRODUCT", description = "Updated Product")
     public Product update(UUID id, Product product) {
 
         Product findProduct = productRepository.findById(id)
@@ -160,9 +157,7 @@ public class ProductServiceImpl implements ProductService {
 
     }
 
-    @Cacheable(
-            value = "products",
-            key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
+    @Cacheable(value = "products", key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
     @Transactional
     public List<ProductDto> getCachedContent(Pageable pageable) {
         return productRepository
@@ -191,7 +186,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public Page<ProductDto> getAll(Pageable pageable) {
         long total = productRepository.countByIsActiveTrue();
         List<ProductDto> content = getCachedContent(pageable);
@@ -201,7 +196,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
 //    @Cacheable(value = "products")
     @CacheEvict(value = "products", allEntries = true)
-    @Transactional
+    @Transactional(readOnly = true)
     public List<ProductDto> retrievedProduct() {
         List<Product> products = productRepository.findAll();
         return products
@@ -242,41 +237,15 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Page<Product> getProduct(Map<String, String> param, Pageable pageable) {
-        ProductFitter productFitter = new ProductFitter();
-
-        if (param.containsKey("name"))
-            productFitter.setName(param.get("name"));
-
-        if (param.containsKey("barcode"))
-            productFitter.setBarcode(param.get("barcode"));
-
-        if (param.containsKey("categoryName"))
-            productFitter.setCategoryName(param.get("categoryName"));
-
-        if (param.containsKey("brandName"))
-            productFitter.setBrandName(param.get("brandName"));
-
-        if (param.containsKey("colourNames"))
-            productFitter.setColourNames(Collections.singletonList(param.get("colourNames")));
-
-        if (param.containsKey("description"))
-            productFitter.setDescription(param.get("description"));
-
-        if (param.containsKey("availableStock"))
-            productFitter.setAvailableStock(Integer.parseInt(param.get("availableStock")));
-
-        if (param.containsKey("salePrice"))
-            productFitter.setSalePrice(new BigDecimal(param.get("salePrice")));
-
-        ProductSpecification spec = new ProductSpecification();
-        spec.setProductFitter(productFitter);
-
-        return productRepository.findAll(spec, pageable);
+    @Transactional(readOnly = true)
+    public Page<ProductDto> searchProducts(String search, Pageable pageable) {
+        ProductSpecification specification = new ProductSpecification(search);
+        Page<Product> products = productRepository.findAll(specification, pageable);
+        return products.map(productMapper::toResponse);
     }
 
     @Override
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public List<ProductDto> getAllProducts() {
         return productRepository.findAll()
                 .stream()
@@ -285,7 +254,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public ProductDto getProductById(UUID id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));

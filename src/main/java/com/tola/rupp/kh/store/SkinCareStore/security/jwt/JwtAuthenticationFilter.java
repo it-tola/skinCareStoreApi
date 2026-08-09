@@ -1,6 +1,6 @@
-package com.tola.rupp.kh.store.SkinCareStore.config.jwt;
+package com.tola.rupp.kh.store.SkinCareStore.security.jwt;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.jwt.service.JwtService;
+import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.config.ratelimit;
+package com.tola.rupp.kh.store.SkinCareStore.security.ratelimit;
 
 import io.github.bucket4j.*;
 import io.github.bucket4j.distributed.proxy.ProxyManager;

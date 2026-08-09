@@ -63,10 +63,12 @@ spring:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-    enabled: true
+#    enabled: true
+    enabled: ${SWAGGER_ENABLED:false}
   api-docs:
     path: /v3/api-docs
-    enabled: true
+#    enabled: true
+    enabled: ${SWAGGER_ENABLED:false}
   packages-to-scan: com.tola.rupp.kh.store.SkinCareStore
 jwt:
   secret: ${JWT_SECRET:change-me-to-a-long-secret-before-production}
