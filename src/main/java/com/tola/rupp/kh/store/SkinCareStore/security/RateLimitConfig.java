@@ -27,14 +27,9 @@ public class RateLimitConfig {
                         )
                 );
 
-        io.github.bucket4j.distributed.proxy.ClientSideConfig clientSideConfig =
-                io.github.bucket4j.distributed.proxy.ClientSideConfig.getDefault()
-                        .withExpirationAfterWriteStrategy(
-                                ExpirationAfterWriteStrategy
-                                        .basedOnTimeForRefillingBucketUpToMax(
-                                                Duration.ofMinutes(10)
-                                        )
-                        );
+        io.github.bucket4j.distributed.proxy.ClientSideConfig clientSideConfig = io.github.bucket4j.distributed.proxy.ClientSideConfig.getDefault()
+                        .withExpirationAfterWriteStrategy(ExpirationAfterWriteStrategy
+                                        .basedOnTimeForRefillingBucketUpToMax(Duration.ofMinutes(10)));
 
         return LettuceBasedProxyManager.builderFor(connection)
                 .withClientSideConfig(clientSideConfig)

@@ -27,18 +27,18 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
 
     private static final Logger log = LoggerFactory.getLogger(ProductTelegramBot.class);
 
-    private final String botUsername;
     private final ProductService productService;
+    private final TelegramBotProperties telegramBotProperties;
 
-    public ProductTelegramBot(TelegramBotProperties botProperties, ProductService productService) {
-        super(botProperties.getToken());
-        this.botUsername = botProperties.getUsername();
+    public ProductTelegramBot(TelegramBotProperties telegramBotProperties, ProductService productService) {
+        super(telegramBotProperties.getToken());
+        this.telegramBotProperties = telegramBotProperties;
         this.productService = productService;
     }
 
     @Override
     public String getBotUsername() {
-        return botUsername;
+        return telegramBotProperties.getUsername();
     }
 
     @Override
@@ -153,8 +153,6 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
                 return;
             }
         }
-
-        // No usable thumbnail — original message is still text, so edit it in place.
         execute(EditMessageText.builder()
                 .chatId(chatId)
                 .messageId(messageId)
@@ -189,13 +187,28 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
                         "Price: $%s%n" +
                         "Stock: %s%n%n" +
                         "%s",
-                product.getName(),
-                product.getBrandName() != null ? product.getBrandName() : "N/A",
-                product.getCategoryName() != null ? product.getCategoryName() : "N/A",
+                escapeMarkdown(product.getName()),
+                escapeMarkdown(product.getBrandName() != null ? product.getBrandName() : "N/A"),
+                escapeMarkdown(product.getCategoryName() != null ? product.getCategoryName() : "N/A"),
                 product.getSalePrice(),
                 product.getAvailableStock(),
-                product.getDescription()
+                escapeMarkdown(product.getDescription())
         );
+    }
+
+    /**
+     * Escapes characters that have special meaning in Telegram's legacy "Markdown" parse mode
+     * (_, *, `, [) so product data containing them doesn't break message rendering.
+     */
+    private String escapeMarkdown(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text
+                .replace("_", "\\_")
+                .replace("*", "\\*")
+                .replace("`", "\\`")
+                .replace("[", "\\[");
     }
 
     private InlineKeyboardMarkup listKeyboard() {

@@ -98,6 +98,30 @@ public class GlobalException {
                 .body(ErrorResponse.error(status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase()));
     }
 
+    // ---- Bad UUIDs / bad arguments (e.g. UUID.fromString failures, invalid method args) ----
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("Illegal argument: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.error(HttpStatus.BAD_REQUEST, ex.getMessage()));
+    }
+
+    // ---- Conflicting state, e.g. duplicate helpful-vote ----
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleIllegalState(IllegalStateException ex) {
+        log.warn("Illegal state: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.error(HttpStatus.CONFLICT, ex.getMessage()));
+    }
+
+    // ---- Null principal / missing auth context ----
+    @ExceptionHandler(NullPointerException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleNullPointer(NullPointerException ex) {
+        log.error("Unexpected null reference", ex);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ErrorResponse.error(HttpStatus.UNAUTHORIZED, "Missing or invalid authentication context."));
+    }
+
     // ---- Fallback: anything unhandled ----
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse<Void>> handleGeneric(Exception ex) {

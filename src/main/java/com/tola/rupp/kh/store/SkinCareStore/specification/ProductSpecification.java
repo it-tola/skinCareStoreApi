@@ -15,11 +15,6 @@ import java.util.List;
 public class ProductSpecification implements Specification<Product> {
 
     private final String search;
-
-//    public ProductSpecification(String search) {
-//        this.search = search;
-//    }
-
     @Override
     public Predicate toPredicate(@NonNull Root<Product> root,@NonNull CriteriaQuery<?> query,@NonNull CriteriaBuilder cb) {
 

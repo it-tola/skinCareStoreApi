@@ -83,7 +83,7 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
     }
     @Override
     @Transactional
-    @CacheEvict(value = "products", allEntries = true)
+    @CacheEvict(value = "Import Products", allEntries = true)
     @Auditable(actions = AuditActions.CREATE,
             module = "Import Product",
             description = "Import Product")

@@ -8,12 +8,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Repository
 public interface SupportConversationRepository extends JpaRepository<SupportConversation, UUID> {
 
     // a requester should only ever have one active (not CLOSED) ticket
@@ -27,12 +29,6 @@ public interface SupportConversationRepository extends JpaRepository<SupportConv
     List<SupportConversation> findByAssignedAdminIdAndStatusOrderByLastMessageAtDesc(
             UUID adminId, SupportStatus status);
 
-    /**
-     * Atomically claims an OPEN, unassigned conversation for the given admin.
-     * The WHERE assignedAdmin IS NULL guard means only ONE concurrent caller
-     * can ever succeed (returns 1); everyone else gets 0 rows updated and
-     * must treat that as "someone else already claimed it".
-     */
     @Modifying
     @Transactional
     @Query("""

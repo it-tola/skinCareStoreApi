@@ -10,5 +10,4 @@ import java.util.UUID;
 @Repository
 public interface ColourRepository extends JpaRepository<Colour, UUID> {
     List<Colour> findByIsActiveTrue();
-    List<Colour> findByIsActiveFalse();
 }

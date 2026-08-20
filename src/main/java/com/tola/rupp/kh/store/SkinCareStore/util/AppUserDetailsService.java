@@ -4,9 +4,6 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -32,19 +29,4 @@ public class AppUserDetailsService implements UserDetailsService {
                 .build();
     }
 
-//    private String resolveUserIdIfAuthenticated() {
-//        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-//
-//        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-//            return null;
-//        }
-//
-//        Object principal = auth.getPrincipal();
-//
-//        if (principal instanceof UserDetails userDetails) {
-//            return userDetails.getUsername(); // this will be phone number or email
-//        }
-//
-//        return auth.getName(); // fallback
-//    }
 }

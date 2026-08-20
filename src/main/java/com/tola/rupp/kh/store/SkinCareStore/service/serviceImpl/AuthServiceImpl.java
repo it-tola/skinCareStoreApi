@@ -22,7 +22,6 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpVerifyRequest;
 import com.tola.rupp.kh.store.SkinCareStore.exception.DuplicateResourceException;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuthService;
-import com.tola.rupp.kh.store.SkinCareStore.service.TwilioOtpService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -45,7 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final TwilioOtpService twilioOtpService;
     private final GoogleConfig googleConfig;
-    private final AuditService auditService;
+    private final AuditServiceImpl auditService;
     private final LoginAttemptService loginAttemptService;
 
     @Override
@@ -142,6 +141,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Auditable(actions = AuditActions.LOGIN, module = "O Auth2 Google", description = "Login Account With Google")
     public AuthResponse loginGoogle(GoogleLoginRequest request){
 
         GoogleIdToken.Payload payload = verifyGoogleToken(request.getToken());

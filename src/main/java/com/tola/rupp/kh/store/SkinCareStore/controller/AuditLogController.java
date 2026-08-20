@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.AuditLogMapper;
 import com.tola.rupp.kh.store.SkinCareStore.data.MultipleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.AuditLogResponseDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuditLogService;
@@ -30,9 +31,9 @@ public class AuditLogController {
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<Page<AuditLogResponseDto>> getByUserId(
-            @PathVariable UUID userId, Pageable pageable) {
-        return ResponseEntity.ok(auditLogService.getByUserId(userId, pageable));
+    public ResponseEntity<MultipleResponse<AuditLogResponseDto>> getByUserId(@PathVariable UUID userId, Pageable pageable) {
+        Page<AuditLogResponseDto> auditByUser = auditLogService.getByUserId(userId, pageable);
+        return ResponseEntity.ok(MultipleResponse.success("Audit is retrievd successfully",auditByUser));
     }
 
     @GetMapping("/module/{module}")
