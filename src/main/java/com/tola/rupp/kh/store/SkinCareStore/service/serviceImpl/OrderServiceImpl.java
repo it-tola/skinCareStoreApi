@@ -1,0 +1,135 @@
+package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
+
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.OrderMapper;
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.ReportOrderMapper;
+import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.OrderStatus;
+import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.OrderItemDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.ReportOrderDto;
+import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
+import com.tola.rupp.kh.store.SkinCareStore.service.OrderService;
+import com.tola.rupp.kh.store.SkinCareStore.util.GenerateCodeNumber;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class OrderServiceImpl implements OrderService {
+
+    private final OrderRepository orderRepository;
+    private final OrderItemDetailRepository orderItemDetailRepository;
+    private final UserRepository userRepository;
+    private final ProductRepository productRepository;
+    private final GenerateCodeNumber generateCodeNumber;
+    private final OrderMapper orderMapper;
+    private final ReportOrderMapper reportOrderMapper;
+    private final PaymentRepository paymentRepository;
+
+    @Override
+    @Transactional
+    public OrderDto orderProduct(OrderDto orderDto) {
+        User user = userRepository
+                .findById(orderDto.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User"));
+
+        Order order = new Order();
+        order.setUser(user);
+        order.setOrderStatus(OrderStatus.PENDING);
+        order.setIsActive(true);
+        order.setOrderNumber(generateCodeNumber.getCodeNumber());
+        order.setCreatedAt(LocalDate.now());
+        order.setUpdatedAt(LocalDate.now());
+        order.setTotalAmount(BigDecimal.ZERO);
+
+        Order savedOrder = orderRepository.save(order);
+
+        List<OrderItemDetail> items = new ArrayList<>();
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (OrderItemDto itemReq : orderDto.getOrderItems()) {
+            Product product = productRepository
+                    .findById(itemReq.getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product"));
+
+            int quantity = 1;
+            BigDecimal lineTotal = product.getSalePrice()
+                    .multiply(BigDecimal.valueOf(quantity));
+
+            OrderItemId itemId = new OrderItemId(savedOrder.getId(), product.getId());
+
+            OrderItemDetail detail = OrderItemDetail.builder()
+                    .id(itemId)
+                    .order(savedOrder)
+                    .product(product)
+                    .quantity(quantity)
+                    .totalPrice(lineTotal)
+                    .build();
+
+            items.add(detail);
+            totalAmount = totalAmount.add(lineTotal);
+        }
+
+        orderItemDetailRepository.saveAll(items);
+
+        savedOrder.setTotalAmount(totalAmount);
+        savedOrder.setOrderItemDetails(items);
+        Order finalOrder = orderRepository.save(savedOrder);
+
+        return orderMapper.toDto(finalOrder);
+    }
+
+    @Override
+    public List<OrderDto> orderProducts(OrderDto orderDto) {
+        return List.of();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReportOrderDto> getOrderReport() {
+        return orderRepository.findAllByOrderByCreatedAtDesc()
+                .stream()
+                .flatMap(order -> {
+                    Payment payment = paymentRepository.findByOrder(order).orElse(null);
+                    PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
+                    return order.getOrderItemDetails().stream()
+                            .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
+                })
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReportOrderDto> findByUserOrderReport(UUID userId) {
+      userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("This user not found with" + userId));
+
+       return orderRepository.findAll()
+                .stream()
+                .flatMap(
+                        order -> {
+                            Payment payment = paymentRepository.findByOrder(order).orElse(null);
+                            PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
+                            return order.getOrderItemDetails().stream()
+                                    .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
+                        }
+                ).toList();
+    }
+
+    @Override
+    public Order updateStatusOrder(UUID id, Order order) {
+        Order orderNotFound = orderRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        orderNotFound.setOrderStatus(order.getOrderStatus());
+        return orderRepository.save(orderNotFound);
+    }
+}

@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -12,9 +14,7 @@ import java.util.UUID;
         name = "tbl_orders",
         indexes = {
                 @Index(name = "idx_order_number", columnList = "orderNumber"),
-                @Index(name = "idx_order_user", columnList = "user_id")
-        }
-)
+                @Index(name = "idx_order_user", columnList = "user_id")})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,31 +27,21 @@ public class Order extends BaseEntity {
     @Column(name = "order_id")
     private UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true,name = "order_number")
     private String orderNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal subtotal;
-
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal shippingFee;
-
-    @Column(nullable = false, precision = 12, scale = 2)
+    @Column(nullable = false, precision = 12, scale = 2,name = "total_amount")
     private BigDecimal totalAmount;
 
-    @Column(nullable = false)
-    private String customerName;
-
-    @Column(nullable = false)
-    private String customerPhone;
-
-    @Column(columnDefinition = "TEXT")
-    private String shippingAddress;
-
     @Enumerated(EnumType.STRING)
-    private OrderStatus status;
+    @Column(nullable = false,name = "order_status")
+    private OrderStatus orderStatus = OrderStatus.PENDING;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<OrderItemDetail> orderItemDetails = new ArrayList<>();
 }

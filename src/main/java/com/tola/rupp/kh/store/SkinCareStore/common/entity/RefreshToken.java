@@ -3,22 +3,26 @@ package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "tbl_roles")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-public class Role {
-
+public class RefreshToken {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "role_id", updatable = false, nullable = false)
+    @Column(name = "refresh_token_id")
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 50)
-    private String name;
+    private String token;
+
+    private LocalDateTime expiredAt;
+
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User user;
 }

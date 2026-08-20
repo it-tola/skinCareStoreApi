@@ -12,15 +12,14 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PaymentMethod {
+public class PaymentMethod extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "payment_method_id")
     private UUID id;
 
-    @Column(nullable = false)
-    private String name;
+    @Column(name = "payment_method")
+    private String paymentMethod;
 
-    private Boolean active;
 }

@@ -1,8 +1,7 @@
 package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.UUID;
 
@@ -10,6 +9,9 @@ import java.util.UUID;
 @Table(name = "tbl_product_images")
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ProductImage extends BaseEntity {
 
     @Id
@@ -20,8 +22,9 @@ public class ProductImage extends BaseEntity {
     @JoinColumn(name = "product_id")
     private Product product;
 
-    @Column(nullable = false)
+    @Column(nullable = false,name = "image_ul")
     private String imageUrl;
 
     private Integer sortOrder = 0;
+
 }

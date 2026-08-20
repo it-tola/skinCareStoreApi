@@ -7,9 +7,7 @@ import lombok.Setter;
 import java.util.UUID;
 
 @Entity
-@Table(
-        name = "tbl_brands"
-)
+@Table(name = "tbl_brands")
 @Getter
 @Setter
 public class Brand extends BaseEntity {
@@ -18,13 +16,14 @@ public class Brand extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "brand_id")
     private UUID id;
+
     @Column(name = "brand_name",length = 50)
     private String name;
+
     @Column(length = 50, nullable = false, name = "brand_slug")
     private String slug;
+
     @Column(name = "description")
     private String description;
-    @Column(name = "is_deleted")
-    private Boolean isDeleted;
 
 }

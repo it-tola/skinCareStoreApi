@@ -1,0 +1,169 @@
+package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
+
+import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
+import com.tola.rupp.kh.store.SkinCareStore.config.BaKongConfig;
+import com.tola.rupp.kh.store.SkinCareStore.dto.BaKongDto;
+import com.tola.rupp.kh.store.SkinCareStore.infrastructure.BaKongInfrastructure;
+import com.tola.rupp.kh.store.SkinCareStore.service.BaKongService;
+import kh.gov.nbc.bakong_khqr.BakongKHQR;
+import kh.gov.nbc.bakong_khqr.model.IndividualInfo;
+import kh.gov.nbc.bakong_khqr.model.KHQRCurrency;
+import kh.gov.nbc.bakong_khqr.model.KHQRData;
+import kh.gov.nbc.bakong_khqr.model.KHQRResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
+
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final BaKongConfig config;
+    private final PayMentMethodRepository payMentMethodRepository;
+    private final PaymentRepository paymentRepository;
+    private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final OrderItemDetailRepository orderItemDetailRepository;
+    @Override
+    public Map<String, Serializable> generateQrCode(BaKongDto dto) {
+
+        try {
+            IndividualInfo info = builderIndividualInfo(dto);
+            KHQRResponse<KHQRData> response = BakongKHQR.generateIndividual(info);
+
+            if (response.getKHQRStatus() == null ||
+                    response.getKHQRStatus().getCode() != 0) {
+
+                return Map.of(
+                        "error",
+                        response.getKHQRStatus() != null
+                                ? response.getKHQRStatus().getMessage()
+                                : "QR generation failed"
+                );
+            }
+            Order order = orderRepository.findById(dto.orderId())
+                    .orElseThrow(() -> new RuntimeException("Order not found"));
+
+            PaymentMethod method = payMentMethodRepository
+                    .findByPaymentMethod(dto.payMethod())
+                    .orElseThrow(() -> new RuntimeException("Payment method not found"));
+
+            List<OrderItemDetail> orderId = orderItemDetailRepository.findByIdOrderId(dto.orderId());
+
+            for(OrderItemDetail orderItemDetail : orderId) {
+                Product product = orderItemDetail.getProduct();
+                if(product.getAvailableStock() < orderItemDetail.getQuantity()) {
+                    throw new RuntimeException("Product not enough stock");
+                }
+                product.setAvailableStock(product.getAvailableStock() - orderItemDetail.getQuantity());
+                productRepository.save(product);
+            }
+
+            Payment payment = Payment.builder()
+                    .order(order)
+                    .paymentMethod(method)
+                    .amount(dto.amount())
+                    .transactionReference(dto.transactionId())
+                    .bakongMd5(response.getData().getMd5())
+                    .currency(dto.currency() != null ? dto.currency() : "USD")
+                    .status(PaymentStatus.PENDING)
+                    .build();
+
+            paymentRepository.save(payment);
+
+            return Map.of(
+                    "qr", response.getData().getQr(),
+                    "md5", response.getData().getMd5(),
+                    "amount", dto.amount(),
+                    "transactionId", dto.transactionId(),
+                    "paymentMethod", method.getPaymentMethod()
+            );
+
+        } catch (Exception e) {
+            return Map.of("error", e.getMessage());
+        }
+    }
+
+    @Override
+    public Map checkPayment(String md5) {
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.setBearerAuth(config.getAccessToken());
+
+            Map<String, Object> body = Map.of("md5", md5);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    BaKongInfrastructure.CHECK_PAYMENT_URL,
+                    request,
+                    Map.class
+            );
+
+            Map result = response.getBody();
+            Payment payment = paymentRepository.findByBakongMd5(md5)
+                    .orElseThrow(() -> new RuntimeException("Payment not found"));
+            boolean success = result != null && "0".equals(String.valueOf(result.get("responseCode")));
+            if (success) {
+                payment.setStatus(PaymentStatus.PAID);
+                payment.setPaidAt(LocalDateTime.now());
+                paymentRepository.save(payment);
+            }
+            return result;
+        } catch (Exception e) {
+            return Map.of("error", e.getMessage());
+        }
+    }
+
+    @Override
+    public IndividualInfo builderIndividualInfo(BaKongDto dto) {
+
+        IndividualInfo info = new IndividualInfo();
+
+        info.setBakongAccountId(getBankAccountId());
+        info.setCurrency(
+                "USD".equalsIgnoreCase(dto.currency())
+                        ? KHQRCurrency.USD
+                        : KHQRCurrency.KHR
+        );
+        info.setMerchantName(getMerchantName());
+        info.setMerchantCity(getMerchantCity());
+        info.setMobileNumber(getMobileNumber());
+        info.setBillNumber(dto.transactionId());
+
+        BigDecimal amount = dto.amount()
+                .setScale(2, RoundingMode.HALF_UP);
+
+        info.setAmount(amount.doubleValue());
+        info.setMerchantAlternateLanguagePreference("KM");
+        info.setMerchantNameAlternateLanguage(getMerchantName());
+
+        info.setBillNumber(dto.transactionId());
+        info.setPurposeOfTransaction("Purchase Product");
+        info.setStoreLabel("SkinCare Store");
+        info.setTerminalLabel("POS-001");
+        info.setExpirationTimestamp(
+                System.currentTimeMillis() + (5 * 60 * 1000) // 5 minutes
+        );
+
+        return info;
+    }
+}

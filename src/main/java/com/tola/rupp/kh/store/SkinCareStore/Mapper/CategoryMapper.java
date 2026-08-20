@@ -19,7 +19,7 @@ public interface CategoryMapper {
     @Mapping(target = "name",source = "name")
     @Mapping(target = "description",source = "description")
     @Mapping(target = "slug",source = "slug")
-    @Mapping(target = "isActive",source = "active")
+    @Mapping(target = "isActive",source = "isActive")
     @Mapping(target = "createdAt",source = "createdAt")
     @Mapping(target = "updatedAt",source = "updatedAt")
     CategoryDto toResponse(Category category);

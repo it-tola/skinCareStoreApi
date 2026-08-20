@@ -21,15 +21,15 @@ public class BrandServiceImpl implements BrandService {
     private final BrandRepository brandRepository;
     @Override
     public Brand create(Brand brand) {
-        brand.setIsDeleted(true);
+        brand.setIsActive(true);
         brand.setCreatedAt(LocalDate.now());
         brand.setUpdatedAt(LocalDate.now());
         return brandRepository.save(brand);
     }
 
     @Override
-    public List<Brand> findAll() {
-        return brandRepository.findAll();
+    public List<Brand> findAll(Boolean isActive) {
+        return brandRepository.findByIsActive(true);
     }
 
     @Override

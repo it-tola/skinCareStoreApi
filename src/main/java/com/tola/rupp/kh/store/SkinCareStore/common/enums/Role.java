@@ -1,0 +1,10 @@
+package com.tola.rupp.kh.store.SkinCareStore.common.enums;
+
+public enum Role {
+    ROLE_ADMIN,
+    ROLE_USER,
+    ROLE_SUPERVISOR,
+    ROLE_MANAGER,
+    ROLE_AUDIT,
+    ROLE_DBA,
+}

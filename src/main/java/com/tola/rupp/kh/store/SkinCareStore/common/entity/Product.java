@@ -1,48 +1,73 @@
 package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.annotations.BatchSize;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "tbl_products", uniqueConstraints = {@UniqueConstraint(columnNames = {"brand_id","category_id"})})
+@NamedEntityGraph(
+        name = "Product.withRelations",
+        attributeNodes = {
+                @NamedAttributeNode("category"),
+                @NamedAttributeNode("brand"),
+                @NamedAttributeNode("colours")}
+)
+@Table(name = "tbl_products")
 @Getter
 @Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Product extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "product_id")
     private UUID id;
 
-    @Column(name = "product_name", length = 50, nullable = false)
+    @Column(name = "product_name",unique = true)
     private String name;
 
-    @Column(length = 50, nullable = false)
-    private String slug;
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
+    private List<ProductBarcode> productBarcodes;
 
-    @Column(name = "stock_qty")
-    private Integer stock;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "tbl_product_colours",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "colour_id"))
+    @BatchSize(size = 50)
+    private List<Colour> colours = new ArrayList<>();
 
-    @Column(length = 50, nullable = false,columnDefinition = "TEXT")
+    @Column(length = 50, nullable = false,columnDefinition = "TEXT",name = "description")
     private String description;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "brand_id")
     private Brand brand;
 
-    @Column(name = "import_price")
-    private BigDecimal importPrice;
+    @Column(name = "available_stock")
+    private Integer availableStock;
 
     @Column(name = "sale_price")
     private BigDecimal salePrice;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @Column(length = 50, name = "discount_price")
+    private BigDecimal discountPrice;
+
+    @Column(name = "image_url")
+    private String thumbnail;
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private List<ProductImage> images = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "category_id")
     private Category category;
-
-    @Column(name = "is_deleted")
-    private Boolean isDeleted;
 }

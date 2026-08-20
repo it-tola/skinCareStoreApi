@@ -16,7 +16,7 @@ public class BrandDto {
     private String name;
     private String slug;
     private String description;
-    private Boolean isDeleted;
+    private Boolean isActive;
     private LocalDate  createdAt;
     private LocalDate updatedAt;
 }

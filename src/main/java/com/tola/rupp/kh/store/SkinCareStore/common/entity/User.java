@@ -1,13 +1,17 @@
 package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 
 
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Table(name = "tbl_users")
@@ -16,40 +20,84 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class User extends BaseEntity {
+public class User extends BaseEntity implements UserDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "user_id")
     private UUID id;
 
-    @Column(nullable = false, unique = true,length = 50)
+    @Column(nullable = false, unique = true,length = 50,name = "email")
     private String email;
 
-    @Column(nullable = false, unique = true,length = 50)
+    @Column(unique = true,length = 50,name = "phone_number")
     private String phoneNumber;
 
-    @Column(nullable = false)
+    @Column(name = "password")
     private String password;
 
-    @Column(nullable = false,length = 40)
+    @Column(nullable = false,length = 40,name = "first_name")
     private String firstName;
 
-    @Column(nullable = false,length = 40)
+    @Column(length = 40,name = "last_name")
     private String lastName;
 
-    @Column(nullable = false,length = 40)
+    @Column(length = 40,name = "gender")
     private String gender;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false,name = "user_status")
     private UserStatus status = UserStatus.ACTIVE;
 
-    @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(
-            name = "tbl_user_roles",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id")
-    )
-    private Set<Role> roles = new HashSet<>();
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role_name")
+    private Role role;
+
+    @Column(name = "avatar")
+    private String avatar;
+
+
+    @Column(name = "provider")
+    private String provider;
+
+
+    @Column(name = "provider_id")
+    private String providerId;
+
+    @Override
+    public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
+
+        return List.of(new SimpleGrantedAuthority(role.name()));
+
+    }
+
+    @Override
+    @NullMarked
+    public String getUsername() {
+
+        return phoneNumber != null ? phoneNumber : email;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+
+        return UserDetails.super.isAccountNonExpired();
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+
+        return UserDetails.super.isAccountNonLocked();
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+
+        return UserDetails.super.isCredentialsNonExpired();
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return UserDetails.super.isEnabled();
+    }
 }

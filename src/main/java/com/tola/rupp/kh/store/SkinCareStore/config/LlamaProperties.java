@@ -1,0 +1,12 @@
+package com.tola.rupp.kh.store.SkinCareStore.config;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@Data
+@ConfigurationProperties(prefix = "llm")
+public class LlamaProperties {
+    private String baseUrl;
+    private String model;
+    private String apiKey;
+}

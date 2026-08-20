@@ -19,7 +19,7 @@ public interface BrandMapper {
     @Mapping(target = "id",source = "id")
     @Mapping(target = "name",source = "name")
     @Mapping(target = "slug",source = "slug")
-    @Mapping(target = "isDeleted",source = "isDeleted")
+    @Mapping(target = "isActive",source = "isActive")
     @Mapping(target = "description",source = "description")
     @Mapping(target = "createdAt",source = "createdAt")
     @Mapping(target = "updatedAt",source = "updatedAt")

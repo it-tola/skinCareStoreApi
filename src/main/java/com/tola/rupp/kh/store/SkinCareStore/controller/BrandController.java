@@ -7,7 +7,6 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.BrandDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.BrandService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Repository;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,17 +33,19 @@ public class BrandController {
     }
 
     @GetMapping
-    public ResponseEntity<SingleResponse<BrandDto>> retrieved(){
-        List<Brand> brands = brandService.findAll();
-        BrandDto response = BrandMapper.INSTANCE.toResponse((Brand) brands);
+    public ResponseEntity<SingleResponse<List<BrandDto>>> retrieved(@RequestParam Boolean status){
+        List<Brand> brands = brandService.findAll(status);
+        List<BrandDto> list = brands.stream()
+                .map(BrandMapper.INSTANCE::toResponse)
+                .toList();
         return ResponseEntity
                 .ok(SingleResponse
                         .success("Retrieved Data Successfully"
-                                ,response));
+                                ,list));
     }
 
     @PutMapping("{id}")
-    public ResponseEntity<SingleResponse<BrandDto>> update(@RequestParam UUID id, @RequestBody BrandDto brandDto){
+    public ResponseEntity<SingleResponse<BrandDto>> update(@PathVariable UUID id, @RequestBody BrandDto brandDto){
 
         Brand request = BrandMapper.INSTANCE.toRequest(brandDto);
         request = brandService.update(id, request);

@@ -1,28 +1,124 @@
 server:
+  tomcat:
+    threads:
+      max: 200
+      accept-count: 100
   port: 8080
   servlet:
     context-path: /api/v1
-
+  address: 0.0.0.0
 app:
   cors:
-    allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173}
-
+    allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173, http://tkl.test}
+    allowed-methods:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - PATCH
+    allowed-headers:
+      - "*"
+    allow-credentials: true
+    max-age: 3600
 spring:
+#  datasource:
+#    url: jdbc:postgresql://db:5432/app
+#    username: postgres
+#    password: postgres_pass
+#    driver-class-name: org.postgresql.Driver
   datasource:
-    url: jdbc:postgresql://localhost:14333/skin_care_store
-    username: skinCareStore
-    password: skinCareStore
+    url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
+    username: ${DB_USER:skinCareStore}
+    password: ${DB_PASSWORD:skinCareStore}
+#    url: jdbc:postgresql://localhost:14333/skin_care_store
+#    username: skinCareStore
+#    password: skinCareStore
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 3000
+
+  mvc:
+    async:
+      request-timeout: 300s
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+
+  cache:
+    type: redis
+
   jpa:
+    open-in-view: false
+    show-sql: true
     hibernate:
       ddl-auto: update
-    show-sql: true
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-    enabled: true
+#    enabled: true
+    enabled: ${SWAGGER_ENABLED:false}
   api-docs:
     path: /v3/api-docs
-    enabled: true
+#    enabled: true
+    enabled: ${SWAGGER_ENABLED:false}
   packages-to-scan: com.tola.rupp.kh.store.SkinCareStore
+jwt:
+  secret: ${JWT_SECRET:change-me-to-a-long-secret-before-production}
+  access-expiration: ${JWT_ACCESS_EXPIRATION:604800000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:900000}
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+  channel: ${TWILIO_VERIFY_CHANNEL:sms}
+  mock-mode: ${TWILIO_MOCK_MODE:true}
+
+bakong:
+  access-token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjoiMTQ0NmVlNmE2NDBiNDQ3YyJ9LCJpYXQiOjE3ODE5Mjc4NDIsImV4cCI6MTc4OTcwMzg0Mn0.D3ar7_tYRCITgD-oI_AU7W36tMiqQjVDaFDr0XeSmSc
+  bank-account-id: nam_tola1@bkrt
+  mobile-number: "+855 963279360"
+  merchant-name: Nam Tola
+  merchant-city: Phnom Penh
+aba:
+  payway:
+    url: https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase
+    merchantId: 3208498
+    apiKey: your_api_key
+
+cloudinary:
+  cloud-name: dhbko4pck
+  api-key: 791967188647332
+  api-secret: cDa4goP1A8_hoSAvLqKv8eV6XaY
+google:
+  oauth:
+    client-ids:
+      - 731941916866-ddbasncoom4l5s6bl88rl48pe2l7f1cd.apps.googleusercontent.com
+      - 731941916866-v6bqsb3eekasrn170k700nis50c2tbto.apps.googleusercontent.com
+llm:
+  base-url: ${LLM_BASE_URL:http://127.0.0.1:11434}
+  model: ${LLM_MODEL:llama3:8b-instruct-q4_0}
+  api-key: ${LLM_API_KEY:}
+
+logging:
+  level:
+    root: INFO
+    com.tola.rupp.kh.store.SkinCareStore: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.boot.web.servlet.support: DEBUG
+
+telegram:
+  bot:
+    token: 8828310009:AAEQeWKJ-D1R6BWRBhhqnGeBtAn1YcRoWy0
+    username: Store24KHBot
