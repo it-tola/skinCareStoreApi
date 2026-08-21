@@ -21,12 +21,12 @@ app:
     allow-credentials: true
     max-age: 3600
 spring:
-#  datasource:
-#    url: jdbc:postgresql://db:5432/app
-#    username: postgres
-#    password: postgres_pass
-#    driver-class-name: org.postgresql.Driver
   datasource:
+#    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/app}
+#    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+#    password: ${SPRING_DATASOURCE_PASSWORD:postgres_pass}
+#    driver-class-name: org.postgresql.Driver
+#  datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
     username: ${DB_USER:skinCareStore}
     password: ${DB_PASSWORD:skinCareStore}
@@ -79,9 +79,9 @@ jwt:
   access-expiration: ${JWT_ACCESS_EXPIRATION:604800000}
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:900000}
 twilio:
-  account-sid: ${TWILIO_ACCOUNT_SID:}
-  auth-token: ${TWILIO_AUTH_TOKEN:}
-  verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+  account-sid: ${TWILIO_ACCOUNT_SID:ACb851388fab7cd0d3dba242bbaa042cd2}
+  auth-token: ${TWILIO_AUTH_TOKEN:a09a520704423f5ca68c6dfbeb8c1fde}
+  verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:VAd663eb1fc5fd4cbded4cc369bc5c8ca5}
   channel: ${TWILIO_VERIFY_CHANNEL:sms}
   mock-mode: ${TWILIO_MOCK_MODE:true}
 

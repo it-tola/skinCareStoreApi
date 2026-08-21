@@ -11,6 +11,7 @@ import java.util.UUID;
 
 @Repository
 public interface BrandRepository extends JpaRepository<Brand , UUID> {
+
     @NonNull List<Brand> findByIsActive(Boolean isActive);
 
     @NonNull Optional<Brand> findById(@NonNull UUID id);
