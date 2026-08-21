@@ -20,12 +20,7 @@ public class RateLimitConfig {
     public ProxyManager<String> bucketProxyManager(RedisClient redisClient) {
 
         StatefulRedisConnection<String, byte[]> connection =
-                redisClient.connect(
-                        RedisCodec.of(
-                                StringCodec.UTF8,
-                                ByteArrayCodec.INSTANCE
-                        )
-                );
+                redisClient.connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE));
 
         io.github.bucket4j.distributed.proxy.ClientSideConfig clientSideConfig = io.github.bucket4j.distributed.proxy.ClientSideConfig.getDefault()
                         .withExpirationAfterWriteStrategy(ExpirationAfterWriteStrategy
