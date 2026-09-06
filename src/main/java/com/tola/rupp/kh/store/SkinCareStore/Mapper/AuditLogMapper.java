@@ -6,7 +6,6 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.response.AuditLogResponseDto;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
-import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface AuditLogMapper {
@@ -15,5 +14,5 @@ public interface AuditLogMapper {
 
     AuditLogResponseDto toDto(AuditLog entity);
 
-    List<AuditLogResponseDto> toDtoList(List<AuditLog> entities);
+//    List<AuditLogResponseDto> toDtoList(List<AuditLog> entities);
 }

@@ -7,7 +7,6 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.DeliverySettingDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.DeliverySettingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import okhttp3.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

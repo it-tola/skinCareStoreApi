@@ -22,7 +22,6 @@ public class SupportMessage {
     @JoinColumn(name = "conversation_id")
     private SupportConversation conversation;
 
-    // either the requester (customer) or the assigned admin
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sender_id")
     private User sender;

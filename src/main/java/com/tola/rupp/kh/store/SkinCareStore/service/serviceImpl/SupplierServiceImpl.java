@@ -7,6 +7,7 @@ import com.tola.rupp.kh.store.SkinCareStore.service.SupplierService;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.List;
 public class SupplierServiceImpl implements SupplierService {
 
     private final SupplierRepository supplierRepository;
+
     @Override
     public Supplier create(Supplier supplier) {
 
@@ -27,6 +29,7 @@ public class SupplierServiceImpl implements SupplierService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SupplierDto> getAll() {
         List<Supplier> all = supplierRepository.findByIsActiveTrue();
         return all.stream()

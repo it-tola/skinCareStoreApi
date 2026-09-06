@@ -4,6 +4,7 @@ import com.tola.rupp.kh.store.SkinCareStore.Mapper.CategoryMapper;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.CategoryDto;
+import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -58,12 +59,14 @@ public class CategoryController {
     }
 
     @GetMapping("{id}")
-    public ResponseEntity<SingleResponse<Optional<CategoryDto>>> findById(@PathVariable UUID id){
-        Optional<Category> category = categoryService.findById(id);
-        CategoryDto response = CategoryMapper.INSTANCE.toResponse(category.get());
+    public ResponseEntity<SingleResponse<CategoryDto>> findById(@PathVariable UUID id) {
+        Category category = categoryService.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
+
+        CategoryDto response = CategoryMapper.INSTANCE.toResponse(category);
+
         return ResponseEntity
-                .ok(SingleResponse
-                        .success("Retrieved By id Successfully", Optional.ofNullable(response)));
+                .ok(SingleResponse.success("Retrieved By id Successfully", response));
     }
 
     @PutMapping("{id}")

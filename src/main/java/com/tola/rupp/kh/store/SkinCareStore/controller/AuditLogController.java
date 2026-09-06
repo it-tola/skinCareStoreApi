@@ -1,6 +1,5 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
-import com.tola.rupp.kh.store.SkinCareStore.Mapper.AuditLogMapper;
 import com.tola.rupp.kh.store.SkinCareStore.data.MultipleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.AuditLogResponseDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuditLogService;

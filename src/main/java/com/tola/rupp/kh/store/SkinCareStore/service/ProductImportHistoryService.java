@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ProductImportHistoryService {
+
     ProductImportHistory create(ProductImportHistory productImportHistory);
 
     Product findById(UUID id);

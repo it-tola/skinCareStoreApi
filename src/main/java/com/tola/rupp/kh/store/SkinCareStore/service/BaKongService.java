@@ -7,7 +7,11 @@ import java.io.Serializable;
 import java.util.Map;
 
 public interface BaKongService {
+
     Map<String, Serializable> generateQrCode(BaKongDto dto);
+
     Map<String, Object> checkPayment(String md5);
+
     IndividualInfo builderIndividualInfo(BaKongDto dto);
+
 }

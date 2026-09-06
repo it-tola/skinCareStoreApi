@@ -14,10 +14,8 @@ import kh.gov.nbc.bakong_khqr.model.KHQRData;
 import kh.gov.nbc.bakong_khqr.model.KHQRResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -81,6 +79,7 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
                     .amount(dto.amount())
                     .transactionReference(dto.transactionId())
                     .bakongMd5(response.getData().getMd5())
+                    .paidAt(LocalDateTime.now())
                     .currency(dto.currency() != null ? dto.currency() : "USD")
                     .status(PaymentStatus.PENDING)
                     .build();
@@ -101,7 +100,7 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
     }
 
     @Override
-    public Map checkPayment(String md5) {
+    public Map<String, Object> checkPayment(String md5) {
 
         try {
             HttpHeaders headers = new HttpHeaders();
@@ -110,24 +109,33 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
 
             Map<String, Object> body = Map.of("md5", md5);
 
-            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+            HttpEntity<Map<String, Object>> request =
+                    new HttpEntity<>(body, headers);
 
-            ResponseEntity<Map> response = restTemplate.postForEntity(
-                    BaKongInfrastructure.CHECK_PAYMENT_URL,
-                    request,
-                    Map.class
-            );
+            ResponseEntity<Map<String, Object>> response =
+                    restTemplate.exchange(
+                            BaKongInfrastructure.CHECK_PAYMENT_URL,
+                            HttpMethod.POST,
+                            request,
+                            new ParameterizedTypeReference<>() {
+                            }
+                    );
 
-            Map result = response.getBody();
+            Map<String, Object> result = response.getBody();
+
             Payment payment = paymentRepository.findByBakongMd5(md5)
                     .orElseThrow(() -> new RuntimeException("Payment not found"));
-            boolean success = result != null && "0".equals(String.valueOf(result.get("responseCode")));
+
+            boolean success = result != null
+                    && "0".equals(String.valueOf(result.get("responseCode")));
+
             if (success) {
                 payment.setStatus(PaymentStatus.PAID);
                 payment.setPaidAt(LocalDateTime.now());
                 paymentRepository.save(payment);
             }
-            return result;
+            return result != null ? result : Map.of("error", "Empty response from Bakong");
+
         } catch (Exception e) {
             return Map.of("error", e.getMessage());
         }

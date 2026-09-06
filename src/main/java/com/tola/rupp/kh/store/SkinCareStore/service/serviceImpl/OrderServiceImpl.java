@@ -109,10 +109,10 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public List<ReportOrderDto> findByUserOrderReport(UUID userId) {
-      userRepository.findById(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("This user not found with" + userId));
 
-       return orderRepository.findAll()
+        return orderRepository.findByUser_IdOrderByCreatedAtDesc(user.getId())
                 .stream()
                 .flatMap(
                         order -> {

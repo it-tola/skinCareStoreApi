@@ -9,8 +9,13 @@ import org.springframework.data.domain.Pageable;
 import java.util.UUID;
 
 public interface ProductReviewService {
+
     ReviewResponse createOrUpdateReview(UUID userId, ReviewCreateRequest request);
+
     Page<ReviewResponse> getReviewsForProduct(UUID productId, Pageable pageable);
+
     ProductRatingSummary getRatingSummary(UUID productId);
+
     void voteHelpful(UUID reviewId, UUID userId, boolean helpful);
+
 }

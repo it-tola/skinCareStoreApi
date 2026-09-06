@@ -15,6 +15,8 @@ import com.tola.rupp.kh.store.SkinCareStore.service.LlamaService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
@@ -25,7 +27,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,7 +37,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class LlamaServiceImpl implements LlamaService {
 
-    private static final Duration LLM_CALL_TIMEOUT = Duration.ofSeconds(200);
+    private static final int MAX_HISTORY_MESSAGES = 20;
+    private static final String LLM_KEEP_ALIVE = "30m";
+
+    private static final String ROLE_USER = "USER";
+    private static final String ROLE_AI = "AI";
 
     private final WebClient llamaWebClient;
     private final LlamaProperties llamaProperties;
@@ -58,23 +64,48 @@ public class LlamaServiceImpl implements LlamaService {
                 """.formatted(context);
     }
 
+    /**
+     * Fires a lightweight warmup request to Ollama on app startup so the model
+     * is already loaded in memory before the first real user request arrives.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void warmUpLlm() {
+        Map<String, Object> warmupBody = Map.of(
+                "model", llamaProperties.getModel(),
+                "messages", List.of(Map.of("role", "user", "content", "hi")),
+                "stream", false,
+                "keep_alive", LLM_KEEP_ALIVE
+        );
+
+        llamaWebClient.post()
+                .uri("/api/chat")
+                .bodyValue(warmupBody)
+                .retrieve()
+                .bodyToMono(String.class)
+                .timeout(llamaProperties.getTimeout())
+                .doOnSuccess(r -> log.info("LLM warmup completed successfully"))
+                .doOnError(e -> log.warn("LLM warmup failed — first real request may be slow", e))
+                .onErrorResume(e -> Mono.empty())
+                .subscribe();
+    }
+
     @Override
     public Mono<String> chat(String context, String userMessage, String phoneNumber) {
-        Map<String, Object> body = createRequestBody(context, userMessage, false);
-
-        return createSessionAndSaveUserMessage(userMessage, phoneNumber)
-                .flatMap(session -> llamaWebClient.post()
-                        .uri("/api/chat")
-                        .bodyValue(body)
-                        .retrieve()
-                        .onStatus(HttpStatusCode::isError, response ->
-                                response.bodyToMono(String.class)
-                                        .map(error -> new ResponseStatusException(response.statusCode(), error)))
-                        .bodyToMono(String.class)
-                        .timeout(LLM_CALL_TIMEOUT)
-                        .map(this::extractContent)
-                        .flatMap(reply -> saveMessageAsync(session, "AI", reply).thenReturn(reply))
-                )
+        return findOrCreateSessionAndSaveUserMessage(userMessage, phoneNumber)
+                .flatMap(session -> {
+                    Map<String, Object> body = createRequestBody(context, session, false);
+                    return llamaWebClient.post()
+                            .uri("/api/chat")
+                            .bodyValue(body)
+                            .retrieve()
+                            .onStatus(HttpStatusCode::isError, response ->
+                                    response.bodyToMono(String.class)
+                                            .map(error -> new ResponseStatusException(response.statusCode(), error)))
+                            .bodyToMono(String.class)
+                            .timeout(llamaProperties.getTimeout())
+                            .map(this::extractContent)
+                            .flatMap(reply -> saveMessageAsync(session, ROLE_AI, reply).thenReturn(reply));
+                })
                 .onErrorMap(e -> !(e instanceof ResponseStatusException),
                         e -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "LLM unreachable", e)
                 );
@@ -82,68 +113,84 @@ public class LlamaServiceImpl implements LlamaService {
 
     @Override
     public Flux<String> chatStream(String context, String userMessage, String phoneNumber) {
-        Map<String, Object> body = createRequestBody(context, userMessage, true);
         StringBuilder aiAnswer = new StringBuilder();
 
-        return createSessionAndSaveUserMessage(userMessage, phoneNumber)
-                .flatMapMany(session -> llamaWebClient.post()
-                        .uri("/api/chat")
-                        .bodyValue(body)
-                        .retrieve()
-                        .bodyToFlux(String.class)
-                        .timeout(LLM_CALL_TIMEOUT)
-                        .map(this::extractStreamContent)
-                        .filter(text -> !text.isBlank())
-                        .doOnNext(aiAnswer::append)
-                        .doOnComplete(() -> saveMessage(session, "AI", aiAnswer.toString()))
-                        .doOnError(e -> {
-                            if (!aiAnswer.isEmpty()) {
-                                saveMessage(session, "AI", aiAnswer.toString());
-                            }
-                            log.error("LLM stream failed for session {}", session.getId(), e);
-                        })
-                )
+        return findOrCreateSessionAndSaveUserMessage(userMessage, phoneNumber)
+                .flatMapMany(session -> {
+                    Map<String, Object> body = createRequestBody(context, session, true);
+                    return llamaWebClient.post()
+                            .uri("/api/chat")
+                            .bodyValue(body)
+                            .retrieve()
+                            .bodyToFlux(String.class)
+                            .timeout(llamaProperties.getTimeout())
+                            .map(this::extractStreamContent)
+                            .filter(text -> !text.isBlank())
+                            .doOnNext(aiAnswer::append)
+                            .concatWith(Mono.defer(() ->
+                                    saveMessageAsync(session, ROLE_AI, aiAnswer.toString()).then(Mono.empty())
+                            ))
+                            .doOnError(e -> {
+                                if (!aiAnswer.isEmpty()) {
+                                    saveMessageAsync(session, ROLE_AI, aiAnswer.toString()).subscribe();
+                                }
+                                log.error("LLM stream failed for session {}", session.getId(), e);
+                            });
+                })
                 .onErrorMap(e -> !(e instanceof ResponseStatusException),
                         e -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "LLM unreachable", e)
                 );
     }
 
-    private Mono<ChatSession> createSessionAndSaveUserMessage(String message, String identifier) {
+    private Mono<ChatSession> findOrCreateSessionAndSaveUserMessage(String message, String identifier) {
         return Mono.fromCallable(() -> {
-                    ChatSession session = createSession(message, identifier);
-                    saveMessage(session, "USER", message);
+                    User user = userRepository.findByPhoneNumber(identifier)
+                            .or(() -> userRepository.findByEmail(identifier))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + identifier));
+
+                    ChatSession session = chatSessionRepository
+                            .findFirstByUser_IdAndIsActiveTrueOrderByCreatedAtDesc(user.getId())
+                            .orElseGet(() -> {
+                                ChatSession newSession = new ChatSession();
+                                newSession.setUser(user);
+                                newSession.setIsActive(true);
+                                newSession.setTitle(message.length() > 50 ? message.substring(0, 50) : message);
+                                return chatSessionRepository.save(newSession);
+                            });
+
+                    saveMessage(session, ROLE_USER, message);
                     return session;
                 })
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
+    @SuppressWarnings("SameParameterValue")
     private Mono<Void> saveMessageAsync(ChatSession session, String role, String message) {
         return Mono.fromRunnable(() -> saveMessage(session, role, message))
                 .subscribeOn(Schedulers.boundedElastic())
                 .then();
     }
 
-    private ChatSession createSession(String message, String identifier) {
-        User user = userRepository.findByPhoneNumber(identifier)
-                .or(() -> userRepository.findByEmail(identifier))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + identifier));
+    private Map<String, Object> createRequestBody(String context, ChatSession session, boolean stream) {
+        List<ChatMessage> history = chatMessageRepository
+                .findByChatSession_IdOrderByCreatedAtAsc(session.getId());
 
-        ChatSession session = new ChatSession();
-        session.setUser(user);
-        session.setIsActive(true);
-        session.setTitle(message.length() > 50 ? message.substring(0, 50) : message);
+        int fromIndex = Math.max(0, history.size() - MAX_HISTORY_MESSAGES);
+        List<ChatMessage> recentHistory = history.subList(fromIndex, history.size());
 
-        return chatSessionRepository.save(session);
-    }
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", buildSystemPrompt(context)));
 
-    private Map<String, Object> createRequestBody(String context, String message, boolean stream) {
+        for (ChatMessage m : recentHistory) {
+            String role = ROLE_USER.equalsIgnoreCase(m.getRole()) ? "user" : "assistant";
+            messages.add(Map.of("role", role, "content", m.getMessage()));
+        }
+
         return Map.of(
                 "model", llamaProperties.getModel(),
-                "messages", List.of(
-                        Map.of("role", "system", "content", buildSystemPrompt(context)),
-                        Map.of("role", "user", "content", message)
-                ),
-                "stream", stream
+                "messages", messages,
+                "stream", stream,
+                "keep_alive", LLM_KEEP_ALIVE
         );
     }
 

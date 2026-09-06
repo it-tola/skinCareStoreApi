@@ -2,7 +2,6 @@ package com.tola.rupp.kh.store.SkinCareStore.Mapper;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Colour;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductImage;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ColourDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;

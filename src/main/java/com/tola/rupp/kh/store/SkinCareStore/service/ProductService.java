@@ -1,16 +1,13 @@
 package com.tola.rupp.kh.store.SkinCareStore.service;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductImage;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
