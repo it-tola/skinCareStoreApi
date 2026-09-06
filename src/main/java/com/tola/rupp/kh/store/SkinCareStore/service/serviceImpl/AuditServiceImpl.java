@@ -20,26 +20,6 @@ public class AuditServiceImpl {
     private final AuditRepository auditRepository;
     private final ObjectMapper objectMapper;
     private final SecurityUtil securityUtil;
-//    public void save(AuditActions auditActions, String module, String description, Object oldData, Object newData, Object result,UUID userId) {
-//        try{
-//            AuditLog auditLog = AuditLog
-//                    .builder()
-//                    .userName(securityUtil.getUsername())
-//                    .auditActions(auditActions)
-//                    .module(module)
-//                    .description(description)
-//                    .entityId(extractEntityId(result))
-//                    .userId(userId)
-//                    .newData(toJson(newData))
-//                    .oldData(toJson(oldData))
-//                    .createdAt(LocalDateTime.now())
-//                    .build();
-//
-//            auditRepository.save(auditLog);
-//        }catch (Exception e){
-//            log.error("Error saving audit log", e);
-//        }
-//    }
 
     public void save(AuditActions auditActions, String module, String description, Object oldData, Object newData, Object result) {
         try {

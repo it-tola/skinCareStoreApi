@@ -1,6 +1,5 @@
 package com.tola.rupp.kh.store.SkinCareStore.controller;
 
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.ProductBarcode;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.BarCodeDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.BarCodeService;

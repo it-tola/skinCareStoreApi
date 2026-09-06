@@ -11,8 +11,7 @@ import java.util.UUID;
         name = "product_review_helpful_vote",
         uniqueConstraints = @UniqueConstraint(
                 name = "uq_vote_one_per_user_review",
-                columnNames = {"review_id", "user_id"})
-)
+                columnNames = {"review_id", "user_id"}))
 @Getter
 @Setter
 @NoArgsConstructor

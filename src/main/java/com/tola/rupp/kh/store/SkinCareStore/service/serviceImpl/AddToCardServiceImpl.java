@@ -5,6 +5,7 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.AddToCardDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderCartItemDto;
+import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.AddToCartService;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
@@ -69,7 +70,9 @@ public class AddToCardServiceImpl implements AddToCartService {
     @Override
     @Transactional(readOnly = true)
     public List<OrderCartItemDto> getCartItems(UUID userId) {
-        return cardItemDetailRepository.findByCart_User_Id(userId)
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user not found" + userId));
+        return cardItemDetailRepository.findByCart_User_Id(user.getId())
                 .stream()
                 .map(AddToCardMapper.INSTANCE::toDto)
                 .toList();

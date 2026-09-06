@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.config;
 
+import jakarta.annotation.Nonnull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -14,7 +15,7 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(@Nonnull String... args) {
         log.info("Checking database constraints for tbl_users...");
         try {
             jdbcTemplate.execute("ALTER TABLE tbl_users ALTER COLUMN phone_number DROP NOT NULL");

@@ -24,6 +24,8 @@ import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -108,9 +110,7 @@ public class AuthServiceImpl implements AuthService {
         }
         loginAttemptService.loginSucceeded(ip);
         auditService.save(AuditActions.LOGIN, "AUTH", "User logged in",
-                null,
-                Map.of("email", user.getEmail(), "status", user.getStatus()),
-                user);
+                null, Map.of("email", user.getEmail(), "status", user.getStatus()), user);
         return toAuthResponse(user);
     }
 
@@ -166,6 +166,13 @@ public class AuthServiceImpl implements AuthService {
 
         return toAuthResponse(user);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AuthResponse> handleGetAllUser(Pageable pageable) {
+        return userRepository.findAll(pageable).map(this::toAuthResponse);
+    }
+
     private GoogleIdToken.Payload verifyGoogleToken(String token){
         try {
             GoogleIdTokenVerifier verifier =

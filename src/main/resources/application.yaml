@@ -9,13 +9,14 @@ server:
   address: 0.0.0.0
 app:
   cors:
-    allowed-origins: ${ALLOW_ORIGINS:http://localhost:4200,http://localhost:5173, http://tkl.test}
+    allowed-origins: ${ALLOW_ORIGINS:http://localhost:5173,http://localhost,http://localhost,capacitor://localhost,http://localhost:4200,http://tkl.test}
     allowed-methods:
       - GET
       - POST
       - PUT
       - DELETE
       - PATCH
+      - OPTIONS    # 👈 REQUIRED for preflight requests
     allowed-headers:
       - "*"
     allow-credentials: true
@@ -26,10 +27,13 @@ spring:
 #    username: ${SPRING_DATASOURCE_USERNAME:postgres}
 #    password: ${SPRING_DATASOURCE_PASSWORD:postgres_pass}
 #    driver-class-name: org.postgresql.Driver
-#  datasource:
+##  datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
     username: ${DB_USER:skinCareStore}
     password: ${DB_PASSWORD:skinCareStore}
+#    url: ${DB_URL:jdbc:postgresql://ep-late-scene-axw3m0sg-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require}
+#    username: ${DB_USER:neondb_owner}
+#    password: ${DB_PASSWORD:npg_eYLDSOc05pdI}
 #    url: jdbc:postgresql://localhost:14333/skin_care_store
 #    username: skinCareStore
 #    password: skinCareStore
@@ -43,7 +47,7 @@ spring:
 
   mvc:
     async:
-      request-timeout: 300s
+      request-timeout: 200000
 
   data:
     redis:
@@ -67,11 +71,9 @@ spring:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-#    enabled: true
     enabled: ${SWAGGER_ENABLED:false}
   api-docs:
     path: /v3/api-docs
-#    enabled: true
     enabled: ${SWAGGER_ENABLED:false}
   packages-to-scan: com.tola.rupp.kh.store.SkinCareStore
 jwt:
@@ -98,9 +100,9 @@ aba:
     apiKey: your_api_key
 
 cloudinary:
-  cloud-name: dhbko4pck
-  api-key: 791967188647332
-  api-secret: cDa4goP1A8_hoSAvLqKv8eV6XaY
+  cloud-name: ${CLOUDBINARY_CLOUD_NAME:dhbko4pck}
+  api-key: ${CLOUDBINARY_API_KEY:791967188647332}
+  api-secret: ${CLOUDBINARY_API_SECRET:cDa4goP1A8_hoSAvLqKv8eV6XaY}
 google:
   oauth:
     client-ids:
@@ -110,6 +112,7 @@ llm:
   base-url: ${LLM_BASE_URL:http://127.0.0.1:11434}
   model: ${LLM_MODEL:llama3:8b-instruct-q4_0}
   api-key: ${LLM_API_KEY:}
+  timeout: ${LLM_TIMEOUT:200s}
 
 logging:
   level:

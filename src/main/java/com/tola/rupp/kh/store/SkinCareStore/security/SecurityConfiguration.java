@@ -48,6 +48,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests( auth -> auth
                         .requestMatchers("/auth/**",
                                 "/api/public/**",
+                                "/security/public-key",
                                 "/product/getAll",
                                 "/chat/ai",
                                 "/ws/**")
