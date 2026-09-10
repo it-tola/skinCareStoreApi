@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.config;
 
+import com.tola.rupp.kh.store.SkinCareStore.config.property.LlamaProperties;
 import io.netty.channel.ChannelOption;
 import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.handler.timeout.WriteTimeoutHandler;

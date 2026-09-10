@@ -110,8 +110,8 @@ class CardItemDetailRepositoryTest {
         List<CartItem> results = cardItemDetailRepository.findByCart_User_Id(user.getId());
 
         assertThat(results).hasSize(1);
-        assertThat(results.get(0).getCart().getId()).isEqualTo(cart.getId());
-        assertThat(results.get(0).getProduct().getId()).isEqualTo(product.getId());
+        assertThat(results.getFirst().getCart().getId()).isEqualTo(cart.getId());
+        assertThat(results.getFirst().getProduct().getId()).isEqualTo(product.getId());
     }
 
     @Test

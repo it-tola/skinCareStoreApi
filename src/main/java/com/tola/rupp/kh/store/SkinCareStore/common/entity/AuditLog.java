@@ -3,11 +3,9 @@ package com.tola.rupp.kh.store.SkinCareStore.common.entity;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.sql.SQLType;
 import java.time.LocalDateTime;
 import java.util.UUID;
 

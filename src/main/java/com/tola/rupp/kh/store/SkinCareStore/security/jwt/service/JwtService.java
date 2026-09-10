@@ -4,6 +4,7 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import org.springframework.security.core.userdetails.UserDetails;
 
 public interface JwtService {
+
     String generateAccessToken(User user);
 
     String generateRefreshToken(User user);

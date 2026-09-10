@@ -27,7 +27,6 @@ public interface ProductMapper {
     @Mapping(target = "brand.id",source = "brandId")
     @Mapping(target = "colours", source = "colourIds")
     @Mapping(target = "category.id",source = "categoryId")
-//    @Mapping(target = "createdAt", ignore = true)
     Product toRequest(ProductDto productDto);
 
     @Mapping(target = "id",source = "id")
@@ -44,6 +43,7 @@ public interface ProductMapper {
     @Mapping(target = "brandName",source = "brand.name")
     @Mapping(target = "categoryId",source = "category.id")
     @Mapping(target = "categoryName",source = "category.name")
+    @Mapping(target = "colourIds", ignore = true)
     @Mapping(target = "productImages",expression = "java(mapProductImages(product))")
     @Mapping(target = "colourDto",expression = "java(mapColour(product))")
     ProductDto toResponse(Product product);
@@ -55,26 +55,6 @@ public interface ProductMapper {
         Colour colour = new Colour();
         colour.setId(colourId);
         return colour;
-    }
-
-    default List<UUID> mapColourIds(Product product) {
-        if (product == null || product.getColours() == null) {
-            return Collections.emptyList();
-        }
-        return product.getColours()
-                .stream()
-                .map(Colour::getId)
-                .toList();
-    }
-
-    default List<String> mapColourNames(Product product) {
-        if (product == null || product.getColours() == null) {
-            return Collections.emptyList();
-        }
-        return product.getColours()
-                .stream()
-                .map(Colour::getName)
-                .toList();
     }
 
     default List<UploadProductImageDto> mapProductImages(Product product) {

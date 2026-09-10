@@ -9,7 +9,7 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.ChatMessage;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.ChatSession;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
-import com.tola.rupp.kh.store.SkinCareStore.config.LlamaProperties;
+import com.tola.rupp.kh.store.SkinCareStore.config.property.LlamaProperties;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ChatDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.LlamaService;
 

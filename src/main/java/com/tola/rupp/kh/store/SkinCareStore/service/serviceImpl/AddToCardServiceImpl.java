@@ -67,12 +67,35 @@ public class AddToCardServiceImpl implements AddToCartService {
         cardItemDetailRepository.save(cartItem);
     }
 
+    // AddToCardServiceImpl
+    @Override
+    @Transactional
+    public void clearActiveCartItems(User user) {
+        List<CartItem> items = cardItemDetailRepository.findByCart_UserAndIsActiveTrue(user);
+        items.forEach(ci -> {
+            ci.setIsActive(false);
+            ci.setUpdatedAt(LocalDate.now());
+        });
+        cardItemDetailRepository.saveAll(items);
+    }
+
+//    @Override
+//    @Transactional(readOnly = true)
+//    public List<OrderCartItemDto> getCartItems(UUID userId) {
+//        User user = userRepository.findById(userId)
+//                .orElseThrow(() -> new ResourceNotFoundException("user not found" + userId));
+//        return cardItemDetailRepository.findByCart_User_Id(user.getId())
+//                .stream()
+//                .map(AddToCardMapper.INSTANCE::toDto)
+//                .toList();
+//    }
+
     @Override
     @Transactional(readOnly = true)
     public List<OrderCartItemDto> getCartItems(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user not found" + userId));
-        return cardItemDetailRepository.findByCart_User_Id(user.getId())
+        return cardItemDetailRepository.findByCart_User_IdAndIsActiveTrue(user.getId())
                 .stream()
                 .map(AddToCardMapper.INSTANCE::toDto)
                 .toList();

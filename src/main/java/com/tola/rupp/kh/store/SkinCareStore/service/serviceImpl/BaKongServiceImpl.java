@@ -6,7 +6,9 @@ import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.BaKongConfig;
 import com.tola.rupp.kh.store.SkinCareStore.dto.BaKongDto;
 import com.tola.rupp.kh.store.SkinCareStore.infrastructure.BaKongInfrastructure;
+import com.tola.rupp.kh.store.SkinCareStore.service.AddToCartService;
 import com.tola.rupp.kh.store.SkinCareStore.service.BaKongService;
+import com.tola.rupp.kh.store.SkinCareStore.util.GenerateCodeNumber;
 import kh.gov.nbc.bakong_khqr.BakongKHQR;
 import kh.gov.nbc.bakong_khqr.model.IndividualInfo;
 import kh.gov.nbc.bakong_khqr.model.KHQRCurrency;
@@ -22,6 +24,7 @@ import org.springframework.web.client.RestTemplate;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -37,17 +40,17 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final GenerateCodeNumber generateCodeNumber;
     private final OrderItemDetailRepository orderItemDetailRepository;
+    private final AddToCartService addToCartService;
     @Override
     public Map<String, Serializable> generateQrCode(BaKongDto dto) {
 
         try {
             IndividualInfo info = builderIndividualInfo(dto);
             KHQRResponse<KHQRData> response = BakongKHQR.generateIndividual(info);
-
             if (response.getKHQRStatus() == null ||
                     response.getKHQRStatus().getCode() != 0) {
-
                 return Map.of(
                         "error",
                         response.getKHQRStatus() != null
@@ -77,6 +80,7 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
                     .order(order)
                     .paymentMethod(method)
                     .amount(dto.amount())
+                    .gatewayTransactionId(generateCodeNumber.generateCodeGetWay())
                     .transactionReference(dto.transactionId())
                     .bakongMd5(response.getData().getMd5())
                     .paidAt(LocalDateTime.now())
@@ -84,6 +88,9 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
                     .status(PaymentStatus.PENDING)
                     .build();
 
+            payment.setIsActive(true);
+            payment.setCreatedAt(LocalDate.now());
+            payment.setUpdatedAt(LocalDate.now());
             paymentRepository.save(payment);
 
             return Map.of(
@@ -101,41 +108,32 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
 
     @Override
     public Map<String, Object> checkPayment(String md5) {
-
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.setBearerAuth(config.getAccessToken());
-
             Map<String, Object> body = Map.of("md5", md5);
-
-            HttpEntity<Map<String, Object>> request =
-                    new HttpEntity<>(body, headers);
-
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
             ResponseEntity<Map<String, Object>> response =
                     restTemplate.exchange(
                             BaKongInfrastructure.CHECK_PAYMENT_URL,
                             HttpMethod.POST,
                             request,
-                            new ParameterizedTypeReference<>() {
-                            }
+                            new ParameterizedTypeReference<>() {}
                     );
-
             Map<String, Object> result = response.getBody();
-
             Payment payment = paymentRepository.findByBakongMd5(md5)
                     .orElseThrow(() -> new RuntimeException("Payment not found"));
-
             boolean success = result != null
                     && "0".equals(String.valueOf(result.get("responseCode")));
-
             if (success) {
                 payment.setStatus(PaymentStatus.PAID);
                 payment.setPaidAt(LocalDateTime.now());
                 paymentRepository.save(payment);
+                User user = payment.getOrder().getUser();
+                addToCartService.clearActiveCartItems(user);
             }
             return result != null ? result : Map.of("error", "Empty response from Bakong");
-
         } catch (Exception e) {
             return Map.of("error", e.getMessage());
         }

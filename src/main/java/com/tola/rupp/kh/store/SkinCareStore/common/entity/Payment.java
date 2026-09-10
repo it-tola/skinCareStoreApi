@@ -50,7 +50,4 @@ public class Payment extends BaseEntity {
     @Column(name = "paid_date")
     private LocalDateTime paidAt;
 
-    @Column(columnDefinition = "TEXT")
-    private String failureReason;
-
 }

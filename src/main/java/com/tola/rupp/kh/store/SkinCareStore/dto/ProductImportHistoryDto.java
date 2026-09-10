@@ -1,10 +1,5 @@
 package com.tola.rupp.kh.store.SkinCareStore.dto;
 
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Supplier;
-import jakarta.persistence.Column;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import lombok.*;
 
 import java.math.BigDecimal;

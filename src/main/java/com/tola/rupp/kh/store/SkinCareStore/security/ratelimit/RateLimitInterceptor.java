@@ -5,7 +5,7 @@ import io.github.bucket4j.distributed.proxy.ProxyManager;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,7 +20,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class RateLimitInterceptor implements HandlerInterceptor {
 
-    private final ProxyManager<String> bucketProxyManager; // Redis-backed, injected from RateLimitConfig
+    private final ProxyManager<String> bucketProxyManager;
 
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) throws Exception {
@@ -61,12 +61,20 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     }
 
     private Bucket resolveBucket(String key, RateLimit rateLimit) {
-        BucketConfiguration config = BucketConfiguration.builder()
-                .addLimit(Bandwidth.classic(rateLimit.capacity(),
-                        Refill.intervally(rateLimit.refillTokens(), Duration.ofSeconds(rateLimit.refillSeconds()))))
-                .build();
 
-        return bucketProxyManager.builder().build(key, config);
+        BucketConfiguration config = BucketConfiguration.builder()
+                .addLimit(Bandwidth
+                        .builder()
+                                .capacity(rateLimit.capacity())
+                                .refillIntervally(
+                                        rateLimit.refillTokens(),
+                                        Duration.ofSeconds(rateLimit.refillSeconds()))
+                                .build()
+                )
+                .build();
+        return bucketProxyManager
+                .builder()
+                .build(key, () -> config);
     }
 
     private String extractClientIp(HttpServletRequest request) {
@@ -76,17 +84,13 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     private String resolveUserIdIfAuthenticated() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             return null;
         }
-
         Object principal = auth.getPrincipal();
-
         if (principal instanceof UserDetails userDetails) {
             return userDetails.getUsername();
         }
-
         return auth.getName();
     }
 }

@@ -47,6 +47,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests( auth -> auth
                         .requestMatchers("/auth/**",
+                                "/auth/login",
                                 "/api/public/**",
                                 "/security/public-key",
                                 "/product/getAll",

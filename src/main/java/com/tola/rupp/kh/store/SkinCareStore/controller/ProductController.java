@@ -9,6 +9,7 @@ import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.ProductFilterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductImportHistoryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +26,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @RestController
@@ -156,5 +159,51 @@ public class ProductController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(SingleResponse.success("upload image successfully", result));
+    }
+
+
+    /**
+     * GET /api/products/filter?hasImage=true&categoryId=...&brandId=...&colourId=...&page=0&size=20
+     * Every param optional.
+     */
+    @GetMapping("/filter")
+    public ResponseEntity<Page<ProductDto>> filterByQueryParams(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) UUID brandId,
+            @RequestParam(required = false) UUID colourId,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Boolean inStockOnly,
+            @RequestParam(required = false) Boolean hasImage,
+            @RequestParam(required = false) Integer minImageCount,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
+        ProductFilterRequest filter = ProductFilterRequest.builder()
+                .name(name)
+                .categoryId(categoryId)
+                .brandId(brandId)
+                .colourId(colourId)
+                .minPrice(minPrice)
+                .maxPrice(maxPrice)
+                .inStockOnly(inStockOnly)
+                .hasImage(hasImage)
+                .minImageCount(minImageCount)
+                .build();
+
+        return ResponseEntity.ok(productService.filterProducts(filter, pageable));
+    }
+
+    /**
+     * POST /api/products/filter with a JSON body - convenient when you
+     * have many optional filters to pass at once.
+     */
+    @PostMapping(value = "/filter", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<MultipleResponse<ProductDto>> filterByBody(@RequestPart(value = "image", required = false) MultipartFile image,
+            @RequestPart(value = "filter", required = false) ProductFilterRequest filter, @PageableDefault(size = 20) Pageable pageable) {
+
+        Page<ProductDto> productDtos = productService.filterProducts(filter, image, pageable);
+
+        return ResponseEntity.ok(MultipleResponse.success("",productDtos));
     }
 }

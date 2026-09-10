@@ -26,21 +26,18 @@ public class AddToCartController {
     @GetMapping("/{id}")
     public ResponseEntity<SingleResponse<List<OrderCartItemDto>>> getData(@PathVariable UUID id) {
         return ResponseEntity
-                .ok(SingleResponse
-                        .success("get successfully", addToCartService.getCartItems(id)));
+                .ok(SingleResponse.success("get successfully", addToCartService.getCartItems(id)));
     }
 
     @GetMapping
     public ResponseEntity<SingleResponse<List<OrderCartItemDto>>> getAll() {
         return ResponseEntity
-                .ok(SingleResponse
-                        .success("retrieved data successfully ",addToCartService.getOrderCartItemDetails()));
+                .ok(SingleResponse.success("retrieved data successfully ",addToCartService.getOrderCartItemDetails()));
     }
 
         @GetMapping("/user/{userId}")
     public ResponseEntity<SingleResponse<List<OrderCartItemDto>>> getByUser(@PathVariable UUID userId) {
         return ResponseEntity
-                .ok(SingleResponse
-                        .success("data is retrieved by user ",addToCartService.getOrderCartItemDetailsByUser(userId)));
+                .ok(SingleResponse.success("data is retrieved by user ",addToCartService.getOrderCartItemDetailsByUser(userId)));
     }
 }

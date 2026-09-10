@@ -18,6 +18,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class OrderDto {
+
     private UUID id;
 
     private LocalDate createdAt;

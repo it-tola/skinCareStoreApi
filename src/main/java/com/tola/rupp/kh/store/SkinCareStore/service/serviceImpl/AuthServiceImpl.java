@@ -10,7 +10,7 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
-import com.tola.rupp.kh.store.SkinCareStore.config.GoogleConfig;
+import com.tola.rupp.kh.store.SkinCareStore.config.property.GoogleProperties;
 import com.tola.rupp.kh.store.SkinCareStore.exception.TooManyAttemptsException;
 import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
@@ -45,7 +45,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final TwilioOtpService twilioOtpService;
-    private final GoogleConfig googleConfig;
+    private final GoogleProperties googleConfig;
     private final AuditServiceImpl auditService;
     private final LoginAttemptService loginAttemptService;
 

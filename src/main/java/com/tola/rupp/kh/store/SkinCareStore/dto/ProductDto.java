@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -24,13 +25,9 @@ public class ProductDto {
     private UUID brandId;
     private String brandName;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<UUID> colourIds;
-//    private List<String> colourNames;
-
     private List<ColourDto>  colourDto;
-
-//    private List<String> imageUrls;
-//    private List<UUID> imageIds;
 
     private List<UploadProductImageDto> productImages;
 

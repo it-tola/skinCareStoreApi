@@ -1,8 +1,9 @@
 package com.tola.rupp.kh.store.SkinCareStore;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.LlamaProperties;
+import com.tola.rupp.kh.store.SkinCareStore.config.property.LlamaProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -11,9 +12,10 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @EnableAsync
 @EnableCaching
 @EnableConfigurationProperties(LlamaProperties.class)
+@ConfigurationPropertiesScan
 public class SkinCareStoreApplication {
 
-	public static void main(String[] args) {
+	static void main(String[] args) {
 		SpringApplication.run(SkinCareStoreApplication.class, args);
 	}
 

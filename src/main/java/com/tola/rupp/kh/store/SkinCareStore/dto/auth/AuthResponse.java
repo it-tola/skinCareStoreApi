@@ -13,38 +13,26 @@ import java.util.UUID;
 @Builder
 public class AuthResponse {
 
-
     private UUID userId;
-
 
     private String email;
 
-
     private String phoneNumber;
-
 
     private String firstName;
 
-
     private String lastName;
-
 
     private String avatar;
 
-
     private String provider;
-
 
     private Role role;
 
-
     private String accessToken;
-
 
     private String refreshToken;
 
-
     private UserStatus status;
-
 
 }

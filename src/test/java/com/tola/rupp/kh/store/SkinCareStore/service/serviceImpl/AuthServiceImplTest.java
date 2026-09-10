@@ -4,7 +4,6 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
-import com.tola.rupp.kh.store.SkinCareStore.config.GoogleConfig;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;

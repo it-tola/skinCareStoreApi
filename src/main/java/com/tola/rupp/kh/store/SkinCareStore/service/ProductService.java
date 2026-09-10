@@ -3,6 +3,7 @@ package com.tola.rupp.kh.store.SkinCareStore.service;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.ProductFilterRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,4 +36,13 @@ public interface ProductService {
     ProductDto getProductById(UUID id);
 
     Page<ProductDto> searchProducts(String search, Pageable pageable);
+
+    Page<ProductDto> filterProducts(ProductFilterRequest filter, Pageable pageable);
+
+    Page<ProductDto> filterProducts(
+            ProductFilterRequest filter,
+            MultipartFile image,
+            Pageable pageable
+    );
+
 }

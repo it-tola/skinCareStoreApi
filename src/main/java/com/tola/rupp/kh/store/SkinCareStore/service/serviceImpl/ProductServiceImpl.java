@@ -8,9 +8,11 @@
     import com.tola.rupp.kh.store.SkinCareStore.dto.ColourDto;
     import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
     import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
+    import com.tola.rupp.kh.store.SkinCareStore.dto.request.ProductFilterRequest;
     import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
     import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
     import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
+    import com.tola.rupp.kh.store.SkinCareStore.specification.ProductImageSpecification;
     import com.tola.rupp.kh.store.SkinCareStore.specification.ProductSpecification;
     import jakarta.persistence.EntityNotFoundException;
     import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@
     import org.springframework.data.domain.Page;
     import org.springframework.data.domain.PageImpl;
     import org.springframework.data.domain.Pageable;
+    import org.springframework.data.jpa.domain.Specification;
     import org.springframework.stereotype.Service;
     import org.springframework.transaction.annotation.Transactional;
     import org.springframework.web.multipart.MultipartFile;
@@ -241,7 +244,23 @@
             Page<Product> products = productRepository.findAll(specification, pageable);
             return products.map(productMapper::toResponse);
         }
-    
+
+        @Override
+        @Transactional(readOnly = true)
+        public Page<ProductDto> filterProducts(ProductFilterRequest filter, Pageable pageable) {
+            Specification<Product> spec = ProductImageSpecification.withFilter(filter);
+            Page<Product> page = productRepository.findAll(spec, pageable);
+            return page.map(productMapper::toResponse);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public Page<ProductDto> filterProducts(ProductFilterRequest filter, MultipartFile image, Pageable pageable) {
+            Specification<Product> spec = ProductImageSpecification.withFilter(filter);
+            Page<Product> page = productRepository.findAll(spec, pageable);
+            return page.map(productMapper::toResponse);
+        }
+
         @Override
         @Transactional(readOnly = true)
         public List<ProductDto> getAllProducts() {
@@ -296,18 +315,18 @@
         }
     
         private List<Colour> findColours(Product product) {
-            List<UUID> colourIds = Optional.ofNullable(product)
+            List<UUID> colourId = Optional.ofNullable(product)
                     .map(Product::getColours)
                     .orElseThrow(() -> new ResourceNotFoundException("Colour not found"))
                     .stream()
                     .map(Colour::getId)
                     .toList();
     
-            if (colourIds.isEmpty() || colourIds.stream().anyMatch(Objects::isNull)) {
+            if (colourId.isEmpty() || colourId.stream().anyMatch(Objects::isNull)) {
                 throw new ResourceNotFoundException("Colour not found");
             }
     
-            List<UUID> distinctColourIds = new ArrayList<>(new LinkedHashSet<>(colourIds));
+            List<UUID> distinctColourIds = new ArrayList<>(new LinkedHashSet<>(colourId));
             List<Colour> colours = colourRepository.findAllById(distinctColourIds);
     
             if (colours.size() != distinctColourIds.size()) {

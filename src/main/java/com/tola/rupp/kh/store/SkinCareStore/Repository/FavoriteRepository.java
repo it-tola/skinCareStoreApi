@@ -1,8 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.Repository;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Favorite;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
-import com.tola.rupp.kh.store.SkinCareStore.dto.FavoriteDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

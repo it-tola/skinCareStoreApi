@@ -1,6 +1,5 @@
 package com.tola.rupp.kh.store.SkinCareStore.dto;
 
-import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,6 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.TwilioProperties;
+import com.tola.rupp.kh.store.SkinCareStore.config.property.TwilioProperties;
 import com.twilio.Twilio;
 import com.twilio.rest.verify.v2.service.Verification;
 import com.twilio.rest.verify.v2.service.VerificationCheck;

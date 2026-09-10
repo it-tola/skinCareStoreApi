@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.config;
+package com.tola.rupp.kh.store.SkinCareStore.config.property;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
