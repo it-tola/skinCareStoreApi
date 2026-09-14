@@ -125,3 +125,10 @@ telegram:
   bot:
     token: 8828310009:AAEQeWKJ-D1R6BWRBhhqnGeBtAn1YcRoWy0
     username: Store24KHBot
+
+vapid:
+  public:
+    key: ${VAPID_PUBLIC_KEY:BLqR7vGBU743CM-Y_MTOB64bK5-Uf8MtjTCUEjIbf6xM-agD__ml0oIccoUfRvo3atel7gry2KXbV8HOzQu3AY4}
+  private:
+    key: ${VAPID_PRIVATE_KEY:AONmIfz7K0qVUOPHs0ptzvL_ZNV6k4zjcMBHf0tiIfgZ}
+  subject: ${VAPID_SUBJECT:mailto:namtola4444@gmail.com}

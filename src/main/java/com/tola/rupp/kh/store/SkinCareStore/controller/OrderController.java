@@ -5,6 +5,7 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.Order;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ReportOrderDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.OrderDetailResponse;
 import com.tola.rupp.kh.store.SkinCareStore.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -64,5 +65,10 @@ public class OrderController {
                         .data(reports)
                         .build()
         );
+    }
+
+    @GetMapping("/{orderId}")
+    public ResponseEntity<SingleResponse<OrderDetailResponse>> getOrderDetail(@PathVariable UUID orderId) {
+        return ResponseEntity.ok(SingleResponse.success("Transcript generate successfully",orderService.getOrderDetail(orderId)));
     }
 }

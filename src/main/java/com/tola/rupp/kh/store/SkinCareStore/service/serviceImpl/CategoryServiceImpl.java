@@ -8,7 +8,6 @@ import com.tola.rupp.kh.store.SkinCareStore.service.CategoryService;
 import org.springframework.cache.annotation.Cacheable;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -33,7 +32,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         String message = "category id not found" + id;
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException(message));
 
         return Optional.of(category);
     }
@@ -45,7 +44,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         Category existingCategory = categoryRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
+                        new ResourceNotFoundException(message));
 
         existingCategory.setName(category.getName());
         existingCategory.setSlug(category.getSlug());
@@ -66,7 +65,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         String message = "category id not found" + id;
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException(message));
 
         category.setIsActive(!category.getIsActive());
 
@@ -84,7 +83,7 @@ public class CategoryServiceImpl implements CategoryService {
         List<Category> categories = categoryRepository.findByIsActive(active);
         if (categories.isEmpty()) {
             throw new ResourceNotFoundException(
-                    "No categories found with status: " + active, HttpStatus.NOT_FOUND
+                    "No categories found with status: " + active
             );
         }
         return categories

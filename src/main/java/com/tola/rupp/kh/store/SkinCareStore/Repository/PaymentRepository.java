@@ -18,4 +18,6 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     Optional<Payment> findByBakongMd5(String bakongMd5);
 
     Optional<Payment> findByOrder(Order order);
+
+    Optional<Payment> findFirstByOrder_IdOrderByCreatedAtDesc(UUID orderId);
 }

@@ -6,7 +6,6 @@ import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.BrandService;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -36,7 +35,7 @@ public class BrandServiceImpl implements BrandService {
     public Optional<Brand> findById(@NonNull UUID id) throws ResourceNotFoundException {
         String message = "Not Found Brand with id: " + id;
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException(message));
         return Optional.of(brand);
     }
 
@@ -45,7 +44,7 @@ public class BrandServiceImpl implements BrandService {
 
         String message = "Not Found Brand with id: " + id;
         brandRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException(message));
 
         brand.setName(brand.getName());
         brand.setSlug(brand.getSlug());
@@ -58,7 +57,7 @@ public class BrandServiceImpl implements BrandService {
     public void delete(UUID id) {
 
         brandRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Brand with id: " + id, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Brand with id: " + id));
 
         brandRepository.deleteById(id);
     }

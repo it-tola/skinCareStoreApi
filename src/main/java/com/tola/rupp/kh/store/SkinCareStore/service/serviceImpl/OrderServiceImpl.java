@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
+import com.tola.rupp.kh.store.SkinCareStore.Mapper.OrderIteamMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Mapper.OrderMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Mapper.ReportOrderMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
@@ -8,9 +9,11 @@ import com.tola.rupp.kh.store.SkinCareStore.common.enums.OrderStatus;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderItemDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ReportOrderDto;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.OrderDetailResponse;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.OrderService;
 import com.tola.rupp.kh.store.SkinCareStore.util.GenerateCodeNumber;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +35,7 @@ public class OrderServiceImpl implements OrderService {
     private final GenerateCodeNumber generateCodeNumber;
     private final OrderMapper orderMapper;
     private final ReportOrderMapper reportOrderMapper;
+    private final OrderIteamMapper orderIteamMapper;
     private final PaymentRepository paymentRepository;
 
     @Override
@@ -110,7 +114,9 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public List<ReportOrderDto> findByUserOrderReport(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("This user not found with" + userId));
+                .orElseThrow(() ->new ResourceNotFoundException(
+                        "User not found with id: " + userId
+                ));
 
         return orderRepository.findByUser_IdOrderByCreatedAtDesc(user.getId())
                 .stream()
@@ -131,5 +137,18 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
         orderNotFound.setOrderStatus(order.getOrderStatus());
         return orderRepository.save(orderNotFound);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderDetailResponse getOrderDetail(UUID orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found: " + orderId));
+
+        Payment payment = paymentRepository
+                .findFirstByOrder_IdOrderByCreatedAtDesc(orderId)
+                .orElse(null);
+
+        return orderIteamMapper.toOrderDetailResponse(order, payment);
     }
 }
