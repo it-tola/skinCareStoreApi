@@ -28,12 +28,12 @@ spring:
 #    password: ${SPRING_DATASOURCE_PASSWORD:postgres_pass}
 #    driver-class-name: org.postgresql.Driver
 ##  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
-    username: ${DB_USER:skinCareStore}
-    password: ${DB_PASSWORD:skinCareStore}
-#    url: ${DB_URL:jdbc:postgresql://ep-late-scene-axw3m0sg-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require}
-#    username: ${DB_USER:neondb_owner}
-#    password: ${DB_PASSWORD:npg_eYLDSOc05pdI}
+#    url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
+#    username: ${DB_USER:skinCareStore}
+#    password: ${DB_PASSWORD:skinCareStore}
+    url: ${DB_URL:jdbc:postgresql://ep-late-scene-axw3m0sg-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require}
+    username: ${DB_USER:neondb_owner}
+    password: ${DB_PASSWORD:npg_eYLDSOc05pdI}
 #    url: jdbc:postgresql://localhost:14333/skin_care_store
 #    username: skinCareStore
 #    password: skinCareStore
@@ -51,9 +51,12 @@ spring:
 
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
+      host: credible-pika-122712.upstash.io
+      port: 6379
+      password: ${REDIS_PASSWORD:gQAAAAAAAd9YAAIgcDE4M2VhNTA4MjU0Nzg0MTY4ODYwN2RjNGVmYjFlNzUzMg}
       timeout: 2000ms
+      ssl:
+        enabled: true
 
   cache:
     type: redis
