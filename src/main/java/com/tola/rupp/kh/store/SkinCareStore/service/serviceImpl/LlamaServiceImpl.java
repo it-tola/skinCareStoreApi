@@ -22,6 +22,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -42,6 +43,7 @@ public class LlamaServiceImpl implements LlamaService {
 
     private static final String ROLE_USER = "USER";
     private static final String ROLE_AI = "AI";
+    private static final String AI_OFFLINE_MESSAGE = "Our AI beauty assistant is currently unavailable. Please check back later or contact customer support.";
 
     private final WebClient llamaWebClient;
     private final LlamaProperties llamaProperties;
@@ -65,11 +67,16 @@ public class LlamaServiceImpl implements LlamaService {
     }
 
     /**
-     * Fires a lightweight warmup request to Ollama on app startup so the model
-     * is already loaded in memory before the first real user request arrives.
+     * Light warmup on startup. If Ollama is not reachable (e.g. Render environment without local Ollama),
+     * it logs a brief info notice and continues smoothly without dumping a giant stack trace.
      */
     @EventListener(ApplicationReadyEvent.class)
     public void warmUpLlm() {
+        if (!llamaProperties.isEnabled()) {
+            log.info("LLM is disabled in configuration. Skipping warmup.");
+            return;
+        }
+
         Map<String, Object> warmupBody = Map.of(
                 "model", llamaProperties.getModel(),
                 "messages", List.of(Map.of("role", "user", "content", "hi")),
@@ -84,13 +91,20 @@ public class LlamaServiceImpl implements LlamaService {
                 .bodyToMono(String.class)
                 .timeout(llamaProperties.getTimeout())
                 .doOnSuccess(r -> log.info("LLM warmup completed successfully"))
-                .doOnError(e -> log.warn("LLM warmup failed — first real request may be slow", e))
-                .onErrorResume(e -> Mono.empty())
+                .onErrorResume(e -> {
+                    log.warn("LLM service is currently offline or unreachable ({}: {}). Startup will proceed.",
+                            e.getClass().getSimpleName(), e.getMessage());
+                    return Mono.empty();
+                })
                 .subscribe();
     }
 
     @Override
     public Mono<String> chat(String context, String userMessage, String phoneNumber) {
+        if (!llamaProperties.isEnabled()) {
+            return Mono.just(AI_OFFLINE_MESSAGE);
+        }
+
         return findOrCreateSessionAndSaveUserMessage(userMessage, phoneNumber)
                 .flatMap(session -> {
                     Map<String, Object> body = createRequestBody(context, session, false);
@@ -106,6 +120,10 @@ public class LlamaServiceImpl implements LlamaService {
                             .map(this::extractContent)
                             .flatMap(reply -> saveMessageAsync(session, ROLE_AI, reply).thenReturn(reply));
                 })
+                .onErrorResume(WebClientRequestException.class, e -> {
+                    log.error("Failed to reach Ollama server: {}", e.getMessage());
+                    return Mono.just(AI_OFFLINE_MESSAGE);
+                })
                 .onErrorMap(e -> !(e instanceof ResponseStatusException),
                         e -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "LLM unreachable", e)
                 );
@@ -113,6 +131,10 @@ public class LlamaServiceImpl implements LlamaService {
 
     @Override
     public Flux<String> chatStream(String context, String userMessage, String phoneNumber) {
+        if (!llamaProperties.isEnabled()) {
+            return Flux.just(AI_OFFLINE_MESSAGE);
+        }
+
         StringBuilder aiAnswer = new StringBuilder();
 
         return findOrCreateSessionAndSaveUserMessage(userMessage, phoneNumber)
@@ -134,9 +156,10 @@ public class LlamaServiceImpl implements LlamaService {
                                 if (!aiAnswer.isEmpty()) {
                                     saveMessageAsync(session, ROLE_AI, aiAnswer.toString()).subscribe();
                                 }
-                                log.error("LLM stream failed for session {}", session.getId(), e);
+                                log.error("LLM stream failed for session {}: {}", session.getId(), e.getMessage());
                             });
                 })
+                .onErrorResume(WebClientRequestException.class, e -> Flux.just(AI_OFFLINE_MESSAGE))
                 .onErrorMap(e -> !(e instanceof ResponseStatusException),
                         e -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "LLM unreachable", e)
                 );

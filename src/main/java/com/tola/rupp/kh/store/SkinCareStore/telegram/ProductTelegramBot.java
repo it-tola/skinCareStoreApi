@@ -1,10 +1,11 @@
 package com.tola.rupp.kh.store.SkinCareStore.telegram;
 
-import com.tola.rupp.kh.store.SkinCareStore.config.TelegramBotProperties;
+import com.tola.rupp.kh.store.SkinCareStore.config.property.TelegramBotProperties;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty; // <-- ADD THIS IMPORT
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Component
+@ConditionalOnProperty(prefix = "telegram.bot", name = "enabled", havingValue = "true") // <-- ADD THIS
 public class ProductTelegramBot extends TelegramLongPollingBot {
 
     private static final Logger log = LoggerFactory.getLogger(ProductTelegramBot.class);
@@ -81,7 +83,7 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
         long chatId = callbackQuery.getMessage().getChatId();
         int messageId = callbackQuery.getMessage().getMessageId();
 
-        execute(new AnswerCallbackQuery(callbackQuery.getId())); // stop loading spinner
+        execute(new AnswerCallbackQuery(callbackQuery.getId()));
 
         if ("list".equals(data)) {
             showList(chatId, messageId);
@@ -196,10 +198,6 @@ public class ProductTelegramBot extends TelegramLongPollingBot {
         );
     }
 
-    /**
-     * Escapes characters that have special meaning in Telegram's legacy "Markdown" parse mode
-     * (_, *, `, [) so product data containing them doesn't break message rendering.
-     */
     private String escapeMarkdown(String text) {
         if (text == null) {
             return "";

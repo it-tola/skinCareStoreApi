@@ -7,6 +7,8 @@ import io.netty.handler.timeout.WriteTimeoutHandler;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.netty.http.client.HttpClient;
@@ -32,9 +34,15 @@ public class WebClientConfig {
     }
 
     @Bean
-    public WebClient llamaWebClient(WebClient.Builder builder, LlamaProperties properties) {
-        return builder
+    public WebClient llamaWebClient(WebClient.Builder webClientBuilder, LlamaProperties properties) {
+        WebClient.Builder clientBuilder = webClientBuilder.clone()
                 .baseUrl(properties.getBaseUrl())
-                .build();
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+
+        if (properties.getApiKey() != null && !properties.getApiKey().isBlank()) {
+            clientBuilder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.getApiKey());
+        }
+
+        return clientBuilder.build();
     }
 }

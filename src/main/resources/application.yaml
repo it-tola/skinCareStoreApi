@@ -122,6 +122,7 @@ google:
       - 731941916866-ddbasncoom4l5s6bl88rl48pe2l7f1cd.apps.googleusercontent.com
       - 731941916866-v6bqsb3eekasrn170k700nis50c2tbto.apps.googleusercontent.com
 llm:
+  enabled: ${LLAMA_ENABLED:true}
   base-url: ${LLM_BASE_URL:http://127.0.0.1:11434}
   model: ${LLM_MODEL:llama3:8b-instruct-q4_0}
   api-key: ${LLM_API_KEY:}
@@ -136,6 +137,7 @@ logging:
 
 telegram:
   bot:
+    enabled: ${TELEGRAM_BOT_ENABLED:false}
     token: 8828310009:AAEQeWKJ-D1R6BWRBhhqnGeBtAn1YcRoWy0
     username: Store24KHBot
 

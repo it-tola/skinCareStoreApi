@@ -8,6 +8,7 @@ import java.time.Duration;
 @Data
 @ConfigurationProperties(prefix = "llm")
 public class LlamaProperties {
+    private boolean enabled = true;
     private String baseUrl;
     private String model;
     private String apiKey;

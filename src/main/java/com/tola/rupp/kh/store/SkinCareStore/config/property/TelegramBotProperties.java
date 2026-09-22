@@ -1,4 +1,4 @@
-package com.tola.rupp.kh.store.SkinCareStore.config;
+package com.tola.rupp.kh.store.SkinCareStore.config.property;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @ConfigurationProperties(prefix = "telegram.bot")
 public class TelegramBotProperties {
+    private boolean enabled = true;
     private String token;
     private String username;
 }
