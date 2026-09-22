@@ -9,7 +9,7 @@ server:
   address: 0.0.0.0
 app:
   cors:
-    allowed-origins: ${ALLOW_ORIGINS:http://localhost:5173,http://localhost,http://localhost,capacitor://localhost,http://localhost:4200,http://tkl.test}
+    allowed-origins: ${ALLOW_ORIGINS:http://localhost:5173,http://localhost,http://localhost,capacitor://localhost,http://localhost:4200,http://tkl.test,https://tola24.namtola4444.workers.dev}
     allowed-methods:
       - GET
       - POST
