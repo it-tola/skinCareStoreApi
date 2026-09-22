@@ -50,6 +50,10 @@ spring:
       request-timeout: 200000
 
   data:
+  #   redis:
+  #     host: ${REDIS_HOST:localhost}
+  #     port: ${REDIS_PORT:6379}
+  #     timeout: 2000ms
     redis:
       host: credible-pika-122712.upstash.io
       port: 6379
