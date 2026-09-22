@@ -7,5 +7,6 @@ public enum Role {
     ROLE_MANAGER,
     ROLE_AUDIT,
     ROLE_DBA,
-    ROLE_SALE
+    ROLE_SALE,
+    ROLE_SUPER_ADMIN
 }
