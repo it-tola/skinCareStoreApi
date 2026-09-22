@@ -5,10 +5,11 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
 import com.tola.rupp.kh.store.SkinCareStore.dto.CategoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.CategoryService;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -18,9 +19,12 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
+
     private final CategoryRepository categoryRepository;
+
     @Override
     @Transactional
+    @CacheEvict(value = "category", allEntries = true) // Clear Redis cache on create
     public Category create(Category category) {
         category.setIsActive(true);
         category.setCreatedAt(LocalDate.now());
@@ -29,8 +33,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public Optional<Category> findById(UUID id) {
-
-        String message = "category id not found" + id;
+        String message = "category id not found " + id;
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(message));
 
@@ -38,19 +41,18 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Transactional
+    @CacheEvict(value = "category", allEntries = true) // Clear Redis cache on update
     public Category update(UUID id, Category category) {
-
         String message = "Category id not found " + id;
 
         Category existingCategory = categoryRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(message));
+                .orElseThrow(() -> new ResourceNotFoundException(message));
 
         existingCategory.setName(category.getName());
         existingCategory.setSlug(category.getSlug());
         existingCategory.setDescription(category.getDescription());
 
-        // only update when request has value
         if (category.getIsActive() != null) {
             existingCategory.setIsActive(category.getIsActive());
         }
@@ -61,9 +63,10 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Transactional
+    @CacheEvict(value = "category", allEntries = true) // Clear Redis cache on soft delete/toggle
     public Category delete(UUID id) {
-
-        String message = "category id not found" + id;
+        String message = "category id not found " + id;
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(message));
 
@@ -79,6 +82,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Cacheable(value = "category", key = "'active:' + #active")
+    @Transactional(readOnly = true)
     public List<CategoryDto> findByActive(Boolean active) {
         List<Category> categories = categoryRepository.findByIsActive(active);
         if (categories.isEmpty()) {

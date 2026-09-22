@@ -22,13 +22,13 @@ public abstract class BaseEntity implements Serializable {
     @CreationTimestamp
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "created_at", updatable = false)
-    private LocalDate createdAt;
+    protected LocalDate createdAt;
 
     @Column(name = "is_active")
-    private Boolean isActive;
+    protected Boolean isActive;
 
     @UpdateTimestamp
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "updated_at")
-    private LocalDate updatedAt;
+    protected LocalDate updatedAt;
 }

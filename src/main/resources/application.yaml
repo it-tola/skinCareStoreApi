@@ -96,11 +96,17 @@ bakong:
   mobile-number: "+855 963279360"
   merchant-name: Nam Tola
   merchant-city: Phnom Penh
-aba:
-  payway:
-    url: https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase
-    merchantId: 3208498
-    apiKey: your_api_key
+payway:
+  # Sandbox. Swap for the production host + production keys when ABA gives you live credentials.
+  base-url: https://checkout-sandbox.payway.com.kh
+  merchant-id: ${PAYWAY_MERCHANT_ID:ec478715}      # e.g. ec000002 (from the sandbox email)
+  api-key: ${PAYWAY_API_KEY:1c6251cdbe1952e76438967aa1451f57009366d7}              # the API key from the same email. Never commit it.
+
+  # Must be PUBLIC URLs and the domain must be whitelisted in your PayWay merchant profile.
+  # For local testing use a tunnel (ngrok / cloudflared) and whitelist that domain.
+  return-url: https://YOUR-TUNNEL.ngrok-free.app/api/payway/callback
+  cancel-url: https://YOUR-TUNNEL.ngrok-free.app/cancel.html
+  continue-success-url: https://YOUR-TUNNEL.ngrok-free.app/thank-you.html
 
 cloudinary:
   cloud-name: ${CLOUDBINARY_CLOUD_NAME:dhbko4pck}

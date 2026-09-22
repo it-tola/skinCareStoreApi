@@ -2,6 +2,7 @@ package com.tola.rupp.kh.store.SkinCareStore.exception;
 
 import com.tola.rupp.kh.store.SkinCareStore.data.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -204,6 +205,17 @@ public class GlobalException {
                 .body(ErrorResponse.error(
                         HttpStatus.INTERNAL_SERVER_ERROR,
                         ex.getClass().getSimpleName() + ": " + ex.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleDataAccess(DataAccessException ex) {
+        log.error("Database error", ex);
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorResponse.error(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "A database error occurred. Please try again later."
                 ));
     }
 }

@@ -195,7 +195,6 @@
         }
 
         @Override
-    //    @Cacheable(value = "products")
         @CacheEvict(value = "products", allEntries = true)
         @Transactional(readOnly = true)
         public List<ProductDto> retrievedProduct() {

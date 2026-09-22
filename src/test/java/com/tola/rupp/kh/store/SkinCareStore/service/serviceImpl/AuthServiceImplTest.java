@@ -61,8 +61,8 @@ class AuthServiceImplTest {
     private JwtService jwtService;
     @Mock
     private TwilioOtpService twilioOtpService;
-    @Mock
-    private GoogleConfig googleConfig;
+//    @Mock
+//    private GoogleConfig googleConfig;
     @Mock
     private AuditServiceImpl auditService;
     @Mock
