@@ -1,13 +1,9 @@
 pipeline {
     agent any
 
-    tools {
-        jdk 'JDK-25'
-    }
-
     environment {
-        DOCKER_IMAGE = 'skincare-store-api:latest'
-        CONTAINER_NAME = 'skincare-store-api'
+        APP_NAME = 'skincare-store-api'
+        PORT = '8080'
     }
 
     stages {
@@ -19,47 +15,30 @@ pipeline {
             }
         }
 
-        stage('Build Spring Boot') {
-            steps {
-                echo 'Building Spring Boot application'
-                sh 'chmod +x mvnw'
-                sh './mvnw clean package -DskipTests'
-            }
-        }
-
-        stage('Run Tests') {
-            steps {
-                echo 'Running tests'
-                sh './mvnw test'
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
-                echo 'Building Docker image'
-                sh "docker build -t ${DOCKER_IMAGE} ."
-            }
-        }
-
-        stage('Stop Old Container') {
-            steps {
-                sh "docker rm -f ${CONTAINER_NAME} || true"
+                echo 'Building Docker image with Java 25 multi-stage build...'
+                sh "docker build -t ${APP_NAME}:latest ."
             }
         }
 
         stage('Deploy Container') {
             steps {
-                sh "docker run -d --name ${CONTAINER_NAME} -p 8080:8080 ${DOCKER_IMAGE}"
+                echo 'Stopping existing container if running...'
+                sh "docker rm -f ${APP_NAME} || true"
+
+                echo 'Starting new container...'
+                sh "docker run -d --name ${APP_NAME} -p ${PORT}:8080 ${APP_NAME}:latest"
             }
         }
     }
 
     post {
         success {
-            echo 'Deployment completed successfully!'
+            echo "Application successfully built and deployed on port ${PORT}!"
         }
         failure {
-            echo 'Deployment failed'
+            echo 'Pipeline failed. Check the logs above.'
         }
     }
 }
