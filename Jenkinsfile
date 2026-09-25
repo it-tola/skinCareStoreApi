@@ -1,69 +1,65 @@
 pipeline {
     agent any
-    environment {
-        APP_NAME = "skin-care-store-api"
-        IMAGE_NAME = "skin-care-store-api"
+
+    tools {
+        jdk 'JDK-25'
     }
+
+    environment {
+        DOCKER_IMAGE = 'skincare-store-api:latest'
+        CONTAINER_NAME = 'skincare-store-api'
+    }
+
     stages {
         stage('Checkout') {
             steps {
-                echo "Pull source code"
-                checkout scm
+                git branch: 'main',
+                        credentialsId: 'github-creds',
+                        url: 'https://github.com/genz-Dev-dev/skinCareStoreApi.git'
             }
         }
+
         stage('Build Spring Boot') {
             steps {
-                echo "Building Spring Boot application"
-
-                sh '''
-                    chmod +x mvnw
-                    ./mvnw clean package -DskipTests
-                '''
+                echo 'Building Spring Boot application'
+                sh 'chmod +x mvnw'
+                sh './mvnw clean package -DskipTests'
             }
         }
+
         stage('Run Tests') {
             steps {
-                echo "Running tests"
-
-                sh '''./mvnw test'''
+                echo 'Running tests'
+                sh './mvnw test'
             }
         }
+
         stage('Build Docker Image') {
             steps {
-                echo "Building Docker image"
-
-                sh '''
-                    docker build -t $IMAGE_NAME .
-                '''
+                echo 'Building Docker image'
+                sh "docker build -t ${DOCKER_IMAGE} ."
             }
         }
+
         stage('Stop Old Container') {
             steps {
-                sh '''
-                    docker stop $APP_NAME || true
-                    docker rm $APP_NAME || true
-                '''
+                sh "docker rm -f ${CONTAINER_NAME} || true"
             }
         }
+
         stage('Deploy Container') {
             steps {
-                echo "Starting new container"
-                sh '''
-                    docker run -d \
-                    --name $APP_NAME \
-                    -p 8080:8080 \
-                    --restart always \
-                    $IMAGE_NAME
-                '''
+                sh "docker run -d --name ${CONTAINER_NAME} -p 8080:8080 ${DOCKER_IMAGE}"
             }
         }
     }
+
     post {
         success {
-            echo "Deployment successful"
+            echo 'Deployment completed successfully!'
         }
         failure {
-            echo "Deployment failed "
+            echo 'Deployment failed'
         }
     }
 }

@@ -9,6 +9,6 @@ public record AbaPaywayProperties(
         String baseUrl,
         String returnUrl,
         String cancelUrl,
-        String callbackUrl
-) {
+        String callbackUrl,
+        String continueSuccessUrl) {
 }

@@ -1,8 +1,8 @@
 package com.tola.rupp.kh.store.SkinCareStore.config;
 
-
 import com.tola.rupp.kh.store.SkinCareStore.config.property.AbaPaywayProperties;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayCheckTransactionResponse;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayQrPurchaseResponse;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
@@ -16,21 +16,41 @@ public class PayWayClient {
     private final RestClient restClient;
 
     public PayWayClient(AbaPaywayProperties properties) {
-        this.restClient = RestClient.builder()          // no injected builder
+        this.restClient = RestClient.builder()
                 .baseUrl(properties.baseUrl())
                 .build();
     }
 
-    // Returns HTML. Use only for abapay_khqr_deeplink (JSON) or testing. See note below.
-    public String purchase(MultiValueMap<String, String> form) {
+    /**
+     * Hosted checkout purchase (returns HTML page)
+     */
+    public String purchase(MultiValueMap<String, Object> form) {
         return restClient.post()
                 .uri("/api/payment-gateway/v1/payments/purchase")
                 .contentType(MediaType.MULTIPART_FORM_DATA)
+                .accept(MediaType.TEXT_HTML)
                 .body(form)
                 .retrieve()
                 .body(String.class);
     }
 
+    /**
+     * QR Code / DeepLink purchase (returns JSON with qr_string and deeplink)
+     * payment_option must be set to 'abapay_khqr_deeplink'
+     */
+    public PayWayQrPurchaseResponse purchaseQr(MultiValueMap<String, Object> form) {
+        return restClient.post()
+                .uri("/api/payment-gateway/v1/payments/purchase")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(form)
+                .retrieve()
+                .body(PayWayQrPurchaseResponse.class);
+    }
+
+    /**
+     * Verify payment status directly with PayWay
+     */
     public PayWayCheckTransactionResponse checkTransaction(
             String reqTime, String merchantId, String tranId, String hash) {
 
@@ -38,11 +58,13 @@ public class PayWayClient {
                 "req_time", reqTime,
                 "merchant_id", merchantId,
                 "tran_id", tranId,
-                "hash", hash);
+                "hash", hash
+        );
 
         return restClient.post()
                 .uri("/api/payment-gateway/v1/payments/check-transaction-2")
                 .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
                 .body(PayWayCheckTransactionResponse.class);

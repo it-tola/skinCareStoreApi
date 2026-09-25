@@ -28,12 +28,12 @@ spring:
 #    password: ${SPRING_DATASOURCE_PASSWORD:postgres_pass}
 #    driver-class-name: org.postgresql.Driver
 ##  datasource:
-#    url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
-#    username: ${DB_USER:skinCareStore}
-#    password: ${DB_PASSWORD:skinCareStore}
-    url: ${DB_URL:jdbc:postgresql://ep-late-scene-axw3m0sg-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require}
-    username: ${DB_USER:neondb_owner}
-    password: ${DB_PASSWORD:npg_eYLDSOc05pdI}
+    url: ${DB_URL:jdbc:postgresql://localhost:14333/skin_care_store}
+    username: ${DB_USER:skinCareStore}
+    password: ${DB_PASSWORD:skinCareStore}
+#    url: ${DB_URL:jdbc:postgresql://ep-late-scene-axw3m0sg-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require}
+#    username: ${DB_USER:neondb_owner}
+#    password: ${DB_PASSWORD:npg_eYLDSOc05pdI}
 #    url: jdbc:postgresql://localhost:14333/skin_care_store
 #    username: skinCareStore
 #    password: skinCareStore
@@ -100,7 +100,7 @@ bakong:
   mobile-number: "+855 963279360"
   merchant-name: Nam Tola
   merchant-city: Phnom Penh
-payway:
+  payway:
   # Sandbox. Swap for the production host + production keys when ABA gives you live credentials.
   base-url: https://checkout-sandbox.payway.com.kh
   merchant-id: ${PAYWAY_MERCHANT_ID:ec478715}      # e.g. ec000002 (from the sandbox email)

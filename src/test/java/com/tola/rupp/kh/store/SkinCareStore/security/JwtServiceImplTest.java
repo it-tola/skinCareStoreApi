@@ -2,6 +2,7 @@ package com.tola.rupp.kh.store.SkinCareStore.security;
 
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
+import com.tola.rupp.kh.store.SkinCareStore.config.property.JwtProperties;
 import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.Impl.JwtServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
@@ -17,16 +17,6 @@ import static org.mockito.Mockito.when;
 
 /**
  * Unit tests for JwtServiceImpl.
- * <p>
- * This is a plain POJO service (no other Spring beans to mock out), so it's
- * instantiated directly rather than through a Spring context. The @Value
- * fields (jwt.secret / jwt.access-expiration / jwt.refresh-expiration) are
- * never populated outside a running ApplicationContext, so they're set
- * manually via ReflectionTestUtils to mimic what Spring would inject.
- * <p>
- * NOTE: assumes User has getPhoneNumber(), getEmail(), and getRole()
- * (an enum with .name()), matching how generateToken() reads them.
- * Adjust the mock setup if your Role type differs.
  */
 @ExtendWith(MockitoExtension.class)
 class JwtServiceImplTest {
@@ -35,6 +25,7 @@ class JwtServiceImplTest {
     private static final long ONE_HOUR_MS = 60L * 60 * 1000;
 
     private JwtServiceImpl jwtService;
+    private JwtProperties jwtProperties;
 
     @Mock
     private User user;
@@ -44,14 +35,13 @@ class JwtServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        jwtService = new JwtServiceImpl();
-        ReflectionTestUtils.setField(jwtService, "secret", TEST_SECRET);
-        ReflectionTestUtils.setField(jwtService, "accessExpiration", ONE_HOUR_MS);
-        ReflectionTestUtils.setField(jwtService, "refreshExpiration", ONE_HOUR_MS * 24 * 7);
+        jwtProperties = new JwtProperties();
+        jwtProperties.setSecret(TEST_SECRET);
+        jwtProperties.setAccessExpiration(ONE_HOUR_MS);
+        jwtProperties.setRefreshExpiration(ONE_HOUR_MS * 24 * 7);
 
-        // generateToken() always calls user.getRole().name(), so every test needs
-        // this stubbed or it NPEs. TODO: swap in your real Role enum constant
-        // (e.g. Role.USER) in place of the placeholder below.
+        jwtService = new JwtServiceImpl(jwtProperties);
+
         lenient().when(user.getRole()).thenReturn(Role.ROLE_USER);
     }
 
@@ -59,7 +49,6 @@ class JwtServiceImplTest {
     void generateAccessToken_producesNonNullNonEmptyToken() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
         when(user.getEmail()).thenReturn("jane@example.com");
-        // Replace with a real enum constant, e.g.: when(user.getRole()).thenReturn(Role.USER);
 
         String token = jwtService.generateAccessToken(user);
 
@@ -110,16 +99,18 @@ class JwtServiceImplTest {
     }
 
     @Test
-    void isValid_returnsFalse_whenTokenIsExpired() throws InterruptedException {
+    void isValid_returnsFalse_whenTokenIsExpired() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
         when(user.getEmail()).thenReturn("jane@example.com");
         when(userDetails.getUsername()).thenReturn("0123456789");
 
-        // Force an already-expired token by using a negative expiration window.
-        ReflectionTestUtils.setField(jwtService, "accessExpiration", -1000L);
-        String token = jwtService.generateAccessToken(user);
+        // Set negative expiration and re-initialize service instance if values were copied at creation
+        jwtProperties.setAccessExpiration(-1000L);
+        JwtServiceImpl expiredJwtService = new JwtServiceImpl(jwtProperties);
 
-        assertThat(jwtService.isValid(token, userDetails)).isFalse();
+        String token = expiredJwtService.generateAccessToken(user);
+
+        assertThat(expiredJwtService.isValid(token, userDetails)).isFalse();
     }
 
     @Test
