@@ -13,5 +13,11 @@ public interface AuditRepository extends JpaRepository<AuditLog, UUID> {
 
     Page<AuditLog> findByUserId(UUID userId, Pageable pageable);
 
+    Page<AuditLog> findByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
+
+    Page<AuditLog> findByUserNameOrderByCreatedAtDesc(String userName, Pageable pageable);
+
     Page<AuditLog> findByModule(String module, Pageable pageable);
+
+    Page<AuditLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
 }

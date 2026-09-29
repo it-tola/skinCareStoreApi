@@ -11,10 +11,7 @@ public record PayWayPurchaseRequest(
         UUID orderId,
 
         @NotNull(message = "Amount is required")
-        @DecimalMin(
-                value = "0.01",
-                message = "Amount must be greater than 0"
-        )
+        @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
         BigDecimal amount,
 
         @NotBlank(message = "Currency is required")
@@ -29,7 +26,8 @@ public record PayWayPurchaseRequest(
         @Email(message = "Invalid email")
         String email,
 
-        @NotBlank(message = "Phone is required")
-        String phone
+        String phone,
+
+        String paymentMethodId
 ) {
 }

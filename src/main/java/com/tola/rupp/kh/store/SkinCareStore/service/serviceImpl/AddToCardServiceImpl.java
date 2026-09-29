@@ -6,6 +6,8 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.AddToCardDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderCartItemDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.service.AddToCartService;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
@@ -28,6 +30,8 @@ public class AddToCardServiceImpl implements AddToCartService {
     private final OrderRepository orderRepository;
 
     @Override
+    @Transactional
+    @Auditable(actions = AuditActions.CREATE, module = "CART", description = "Added Item to Cart")
     public void addToCart( AddToCardDto addToCardDto) {
         User user = userRepository
                 .findById(addToCardDto.getUserId())
@@ -70,6 +74,7 @@ public class AddToCardServiceImpl implements AddToCartService {
     // AddToCardServiceImpl
     @Override
     @Transactional
+    @Auditable(actions = AuditActions.DELETE, module = "CART", description = "Cleared Cart Items")
     public void clearActiveCartItems(User user) {
         List<CartItem> items = cardItemDetailRepository.findByCart_UserAndIsActiveTrue(user);
         items.forEach(ci -> {

@@ -26,4 +26,6 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     Optional<Payment> findByOrderId(UUID orderId);
 
     boolean existsByGatewayTransactionId(String gatewayTransactionId);
+
+    Optional<Payment> findByOrder_Id(UUID orderId);
 }

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("audit-logs")
+@RequestMapping("code ")
 @RequiredArgsConstructor
 public class AuditLogController {
 

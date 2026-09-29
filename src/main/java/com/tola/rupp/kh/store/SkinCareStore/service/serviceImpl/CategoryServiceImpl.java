@@ -5,6 +5,8 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.Category;
 import com.tola.rupp.kh.store.SkinCareStore.dto.CategoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.service.CategoryService;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional
     @CacheEvict(value = "category", allEntries = true) // Clear Redis cache on create
+    @Auditable(actions = AuditActions.CREATE, module = "CATEGORY", description = "Created Category")
     public Category create(Category category) {
         category.setIsActive(true);
         category.setCreatedAt(LocalDate.now());
@@ -43,6 +46,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional
     @CacheEvict(value = "category", allEntries = true) // Clear Redis cache on update
+    @Auditable(actions = AuditActions.UPDATE, module = "CATEGORY", description = "Updated Category")
     public Category update(UUID id, Category category) {
         String message = "Category id not found " + id;
 
@@ -65,6 +69,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional
     @CacheEvict(value = "category", allEntries = true) // Clear Redis cache on soft delete/toggle
+    @Auditable(actions = AuditActions.DELETE, module = "CATEGORY", description = "Deleted/Toggled Category")
     public Category delete(UUID id) {
         String message = "category id not found " + id;
         Category category = categoryRepository.findById(id)

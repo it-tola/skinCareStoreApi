@@ -45,7 +45,7 @@
 
         @Override
         @Transactional
-        @CacheEvict(value = "products", allEntries = true)
+        @CacheEvict(value = {"products", "product"}, allEntries = true)
         @Auditable(actions = AuditActions.CREATE, module = "PRODUCT", description = "Created Product")
         public Product create(Product product) {
     
@@ -64,6 +64,7 @@
         }
     
         @Override
+        @Auditable(actions = AuditActions.CREATE, module = "PRODUCT", description = "Uploaded Product Images")
         public List<UploadProductImageDto> createProductImage(UUID productId, List<MultipartFile> images) throws IllegalAccessException {
             Product product = productRepository.findById(productId).orElseThrow(() -> new ResourceNotFoundException("Product not found"));
             if(images.isEmpty()) {
@@ -131,7 +132,7 @@
     
         @Override
         @Transactional
-        @CacheEvict(value = "products", allEntries = true)
+        @CacheEvict(value = {"products", "product"}, allEntries = true)
         @Auditable(actions = AuditActions.UPDATE, module = "PRODUCT", description = "Updated Product")
         public Product update(UUID id, Product product) {
     
@@ -157,12 +158,15 @@
             return productRepository.save(findProduct);
     
         }
-    
-        @Cacheable(value = "products", key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
+
+        @Override
+        @Cacheable(value = "products", key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize + ':sort:' + #pageable.sort")
         @Transactional(readOnly = true)
-        public List<ProductDto> getCachedContent(Pageable pageable) {
-            return productRepository
-                    .findByIsActiveTrue(pageable)
+        public Page<ProductDto> getAll(Pageable pageable) {
+            Page<Product> productPage = productRepository.findByIsActiveTrue(pageable);
+
+            List<ProductDto> content = productPage.getContent()
+                    .stream()
                     .map(p -> ProductDto.builder()
                             .id(p.getId())
                             .name(p.getName())
@@ -171,31 +175,23 @@
                             .thumbnail(p.getThumbnail())
                             .salePrice(p.getSalePrice())
                             .discountPrice(p.getDiscountPrice())
-                            .brandId(p.getBrand().getId())
-                            .brandName(p.getBrand().getName())
+                            .brandId(p.getBrand() != null ? p.getBrand().getId() : null)
+                            .brandName(p.getBrand() != null ? p.getBrand().getName() : null)
                             .productImages(mapProductImages(p))
                             .colourDto(mapColour(p))
-                            .productImages(mapProductImages(p))
-                            .categoryId(p.getCategory().getId())
-                            .categoryName(p.getCategory().getName())
+                            .categoryId(p.getCategory() != null ? p.getCategory().getId() : null)
+                            .categoryName(p.getCategory() != null ? p.getCategory().getName() : null)
                             .isActive(p.getIsActive())
                             .createdDate(p.getCreatedAt())
                             .updatedAt(p.getUpdatedAt())
                             .build()
                     )
-                    .getContent();
-        }
-    
-        @Override
-        @Transactional(readOnly = true)
-        public Page<ProductDto> getAll(Pageable pageable) {
-            long total = productRepository.countByIsActiveTrue();
-            List<ProductDto> content = getCachedContent(pageable);
-            return new PageImpl<>(content, pageable, total);
+                    .toList();
+
+            return new PageImpl<>(content, pageable, productPage.getTotalElements());
         }
 
         @Override
-        @CacheEvict(value = "products", allEntries = true)
         @Transactional(readOnly = true)
         public List<ProductDto> retrievedProduct() {
             List<Product> products = productRepository.findAll();
@@ -208,7 +204,7 @@
     
         @Override
         @Transactional
-        @CacheEvict(value = "products", allEntries = true)
+        @CacheEvict(value = {"products", "product"}, allEntries = true)
         @Auditable(actions = AuditActions.DELETE,
                 module = "PRODUCT",
                 description = "Deleted Product")
@@ -225,6 +221,7 @@
         }
     
         @Override
+        @CacheEvict(value = {"products", "product"}, allEntries = true)
         @Auditable(actions = AuditActions.UPDATE,
                 module = "PRODUCT",
                 description = "Set Sale Price Product")
@@ -271,6 +268,7 @@
     
         @Override
         @Transactional(readOnly = true)
+        @Cacheable(value = "product", key = "#id")
         public ProductDto getProductById(UUID id) {
             Product product = productRepository.findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));

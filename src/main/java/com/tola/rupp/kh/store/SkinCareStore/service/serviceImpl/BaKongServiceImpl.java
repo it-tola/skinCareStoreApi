@@ -2,6 +2,8 @@ package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.BaKongConfig;
 import com.tola.rupp.kh.store.SkinCareStore.dto.BaKongDto;
@@ -107,6 +109,7 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
     }
 
     @Override
+    @Auditable(actions = AuditActions.UPDATE, module = "PAYMENT", description = "Verified Bakong Payment")
     public Map<String, Object> checkPayment(String md5) {
         try {
             HttpHeaders headers = new HttpHeaders();

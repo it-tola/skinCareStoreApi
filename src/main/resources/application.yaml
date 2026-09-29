@@ -7,6 +7,10 @@ server:
   servlet:
     context-path: /api/v1
   address: 0.0.0.0
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 1024
 app:
   cors:
     allowed-origins: ${ALLOW_ORIGINS:http://localhost:5173,http://localhost,http://localhost,capacitor://localhost,http://localhost:4200,http://tkl.test,https://tola24.namtola4444.workers.dev}
@@ -67,13 +71,10 @@ spring:
 
   jpa:
     open-in-view: false
-    show-sql: true
-    hibernate:
-      ddl-auto: update
     properties:
-      hibernate:
-        jdbc:
-          batch_size: 50
+        hibernate:
+          default_batch_fetch_size: 50
+          generate_statistics: true
 
 springdoc:
   swagger-ui:
@@ -100,7 +101,7 @@ bakong:
   mobile-number: "+855 963279360"
   merchant-name: Nam Tola
   merchant-city: Phnom Penh
-  payway:
+payway:
   # Sandbox. Swap for the production host + production keys when ABA gives you live credentials.
   base-url: https://checkout-sandbox.payway.com.kh
   merchant-id: ${PAYWAY_MERCHANT_ID:ec478715}      # e.g. ec000002 (from the sandbox email)
@@ -134,6 +135,7 @@ logging:
     com.tola.rupp.kh.store.SkinCareStore: DEBUG
     org.springframework.web: DEBUG
     org.springframework.boot.web.servlet.support: DEBUG
+    org.hibernate.SQL: DEBUG
 
 telegram:
   bot:

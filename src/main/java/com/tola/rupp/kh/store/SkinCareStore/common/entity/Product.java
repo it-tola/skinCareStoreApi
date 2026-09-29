@@ -46,7 +46,7 @@ public class Product extends BaseEntity {
     @Column(length = 50, nullable = false,columnDefinition = "TEXT",name = "description")
     private String description;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "brand_id")
     private Brand brand;
 
@@ -66,7 +66,7 @@ public class Product extends BaseEntity {
     @BatchSize(size = 50)
     private List<ProductImage> images = new ArrayList<>();
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
 }

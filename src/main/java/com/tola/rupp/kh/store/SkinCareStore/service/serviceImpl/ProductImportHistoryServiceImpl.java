@@ -40,9 +40,6 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
         return productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product not found"));
     }
 
-    @Cacheable(
-            value = "productImportHistory",
-            key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize")
     @Override
     public List<ProductImportHistoryDto> getCachedContent(Pageable pageable) {
         return productImportHistoryRepository.findAll(pageable)
@@ -65,6 +62,8 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
 
     @Override
     @Transactional
+    @CacheEvict(value = "productImportHistory", allEntries = true)
+    @Auditable(actions = AuditActions.DELETE, module = "Import Product", description = "Deleted Import Product History")
     public ProductImportHistoryDto deleted(UUID id) {
         ProductImportHistory importHistory = productImportHistoryRepository
                 .findById(id)
@@ -75,15 +74,23 @@ public class ProductImportHistoryServiceImpl implements ProductImportHistoryServ
 
         return productImportHistoryMapper.toResponse(saved); // ← mapping moved here, session still open
     }
+
     @Override
+    @Cacheable(
+            value = "productImportHistory",
+            key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize + ':sort:' + #pageable.sort")
     public Page<ProductImportHistoryDto> getImportHistory(Pageable pageable) {
-        long count = productImportHistoryRepository.countByIsActiveTrue();
-        List<ProductImportHistoryDto> content = getCachedContent(pageable);
-        return new PageImpl<>(content, pageable, count);
+        Page<ProductImportHistory> historyPage = productImportHistoryRepository.findAll(pageable);
+        List<ProductImportHistoryDto> content = historyPage.getContent()
+                .stream()
+                .map(productImportHistoryMapper::toResponse)
+                .toList();
+        return new PageImpl<>(content, pageable, historyPage.getTotalElements());
     }
+
     @Override
     @Transactional
-    @CacheEvict(value = "Import Products", allEntries = true)
+    @CacheEvict(value = "productImportHistory", allEntries = true)
     @Auditable(actions = AuditActions.CREATE,
             module = "Import Product",
             description = "Import Product")

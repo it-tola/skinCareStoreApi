@@ -5,6 +5,8 @@ import com.tola.rupp.kh.store.SkinCareStore.Mapper.OrderMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Mapper.ReportOrderMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.OrderStatus;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderItemDto;
@@ -40,6 +42,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Auditable(actions = AuditActions.CREATE, module = "ORDER", description = "Created Order")
     public OrderDto orderProduct(OrderDto orderDto) {
         User user = userRepository
                 .findById(orderDto.getUserId())
@@ -131,6 +134,8 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
+    @Auditable(actions = AuditActions.UPDATE, module = "ORDER", description = "Updated Order Status")
     public Order updateStatusOrder(UUID id, Order order) {
         Order orderNotFound = orderRepository
                 .findById(id)

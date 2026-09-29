@@ -52,7 +52,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     @CacheEvict(value = "register", allEntries = true)
-    @Auditable(actions = AuditActions.REGISTER, module = "REGISTER", description = "Register Account")
+    @Auditable(actions = AuditActions.REGISTER, module = "AUTH", description = "Register Account")
     public AuthResponse register(RegisterRequest registerRequest) {
         if (userRepository.existsByEmail(registerRequest.getEmail())) {
             throw new DuplicateResourceException("Email is already registered.");
@@ -76,17 +76,13 @@ public class AuthServiceImpl implements AuthService {
 
         User savedUser = userRepository.save(user);
         twilioOtpService.sendOtp(savedUser.getPhoneNumber());
-        auditService.save(AuditActions.CREATE, "AUTH", "Registered user",
-                null,
-                Map.of("email", savedUser.getEmail(), "phoneNumber", savedUser.getPhoneNumber(), "status", savedUser.getStatus()),
-                savedUser);
         return toAuthResponse(savedUser);
     }
 
     @Override
     @Transactional(readOnly = true)
     @CacheEvict(value = "login", allEntries = true)
-    @Auditable(actions = AuditActions.LOGIN, module = "LOGIN", description = "Login Account")
+    @Auditable(actions = AuditActions.LOGIN, module = "AUTH", description = "Login Account")
     public AuthResponse login(LoginRequest loginRequest, String ip) {
 
         if (loginAttemptService.isBlocked(ip)) {
@@ -109,8 +105,6 @@ public class AuthServiceImpl implements AuthService {
             throw new DisabledException("Account is not active. Verify OTP before login.");
         }
         loginAttemptService.loginSucceeded(ip);
-        auditService.save(AuditActions.LOGIN, "AUTH", "User logged in",
-                null, Map.of("email", user.getEmail(), "status", user.getStatus()), user);
         return toAuthResponse(user);
     }
 
@@ -123,7 +117,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    @Auditable(actions = AuditActions.LOGIN, module = "Veritfy Otp", description = "Verify Otp account")
+    @Auditable(actions = AuditActions.UPDATE, module = "AUTH", description = "Verify OTP Account")
     public void verifyOtp(OtpVerifyRequest otpVerifyRequest) {
         User user = userRepository.findByPhoneNumber(otpVerifyRequest.getPhoneNumber())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with phone number: " + otpVerifyRequest.getPhoneNumber()));
@@ -134,14 +128,10 @@ public class AuthServiceImpl implements AuthService {
 
         user.setStatus(UserStatus.ACTIVE);
         userRepository.save(user);
-        auditService.save(AuditActions.UPDATE, "AUTH", "Verified OTP",
-                null,
-                Map.of("email", user.getEmail(), "phoneNumber", user.getPhoneNumber(), "status", user.getStatus()),
-                user);
     }
 
     @Override
-    @Auditable(actions = AuditActions.LOGIN, module = "O Auth2 Google", description = "Login Account With Google")
+    @Auditable(actions = AuditActions.LOGIN, module = "AUTH", description = "Login Account With Google")
     public AuthResponse loginGoogle(GoogleLoginRequest request){
 
         GoogleIdToken.Payload payload = verifyGoogleToken(request.getToken());

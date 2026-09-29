@@ -1,7 +1,9 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Repository.SupplierRepository;
+import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Supplier;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.dto.SupplierDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.SupplierService;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +22,9 @@ public class SupplierServiceImpl implements SupplierService {
     private final SupplierRepository supplierRepository;
 
     @Override
+    @Transactional
+    @Auditable(actions = AuditActions.CREATE, module = "SUPPLIER", description = "Created Supplier")
     public Supplier create(Supplier supplier) {
-
         supplier.setIsActive(true);
         supplier.setCreatedAt(LocalDate.now());
         supplier.setUpdatedAt(LocalDate.now());

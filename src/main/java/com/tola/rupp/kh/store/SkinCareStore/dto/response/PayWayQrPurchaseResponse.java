@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.UUID;
 
 public record PayWayQrPurchaseResponse(
+
         UUID orderId,
+
         String tranId,
         
         @JsonProperty("qr_string")

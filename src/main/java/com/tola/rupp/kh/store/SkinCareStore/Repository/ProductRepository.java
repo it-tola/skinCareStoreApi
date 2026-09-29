@@ -30,10 +30,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
     @NonNull
     @Override
-    @EntityGraph(attributePaths = {
-            "category",
-            "brand"
-    })
+    @EntityGraph(attributePaths = {"category", "brand"})
     List<Product> findAll();
 
     @EntityGraph(attributePaths = {

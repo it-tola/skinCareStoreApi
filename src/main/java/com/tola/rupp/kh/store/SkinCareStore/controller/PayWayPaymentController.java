@@ -5,13 +5,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.PayWayCallbackRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.PayWayPurchaseRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayCheckTransactionResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayPurchaseResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayQrPurchaseResponse;
 import com.tola.rupp.kh.store.SkinCareStore.service.PayWayPaymentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,9 +33,7 @@ public class PayWayPaymentController {
      * POST /payments/payway/purchase/qr
      */
     @PostMapping("/purchase/qr")
-    public ResponseEntity<SingleResponse<PayWayQrPurchaseResponse>> purchaseQr(
-            @Valid @RequestBody PayWayPurchaseRequest request
-    ) {
+    public ResponseEntity<SingleResponse<PayWayQrPurchaseResponse>> purchaseQr(@Valid @RequestBody PayWayPurchaseRequest request) {
         log.info("Initiating PayWay QR purchase for orderId: {}", request.orderId());
         PayWayQrPurchaseResponse response = service.createQrPurchase(request);
 
@@ -67,15 +65,12 @@ public class PayWayPaymentController {
      * MUST be publicly accessible (no JWT/auth filter).
      * Accepts both JSON and Form-UrlEncoded/Multipart formats.
      */
-    @PostMapping(
-            value = "/callback",
-            consumes = {
-                    MediaType.APPLICATION_JSON_VALUE,
-                    MediaType.APPLICATION_FORM_URLENCODED_VALUE,
-                    MediaType.MULTIPART_FORM_DATA_VALUE
-            }
-    )
-    public ResponseEntity<Map<String, Object>> callback(
+    @PostMapping(value = "/callback", consumes = {
+            MediaType.APPLICATION_JSON_VALUE,
+            MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE
+    })
+    public ResponseEntity<SingleResponse<Map<String, Object>>> callback(
             @RequestBody(required = false) String rawBody,
             @RequestParam(required = false) Map<String, String> formParams,
             @RequestHeader(value = "X-PAYWAY-HMAC-SHA512", required = false) String signature
@@ -86,56 +81,47 @@ public class PayWayPaymentController {
             Map<String, Object> rawFields;
             PayWayCallbackRequest callbackRequest;
 
-            // Handle whether PayWay posted JSON or standard Form parameters
             if (rawBody != null && !rawBody.isBlank() && rawBody.trim().startsWith("{")) {
-                rawFields = objectMapper.readValue(rawBody, new TypeReference<Map<String, Object>>() {});
+                rawFields = objectMapper.readValue(rawBody, new TypeReference<>() {
+                });
                 callbackRequest = objectMapper.convertValue(rawFields, PayWayCallbackRequest.class);
             } else if (formParams != null && !formParams.isEmpty()) {
                 rawFields = new java.util.HashMap<>(formParams);
                 callbackRequest = objectMapper.convertValue(rawFields, PayWayCallbackRequest.class);
             } else {
                 log.warn("Empty payload received in PayWay callback");
-                return ResponseEntity.badRequest().body(Map.of("status", 1, "message", "Empty payload"));
+                return ResponseEntity.badRequest().body(
+                        SingleResponse.success(false, "Empty payload", HttpStatus.BAD_REQUEST, Map.of("status", 1))
+                );
             }
 
-            // Fallback for signature if passed in payload rather than header
             String resolvedSignature = (signature != null && !signature.isBlank())
                     ? signature
                     : (String) rawFields.get("hash");
 
             service.handleCallback(callbackRequest, rawFields, resolvedSignature);
 
-            // Acknowledge receipt back to PayWay
-            return ResponseEntity.ok(Map.of("status", 0, "message", "Callback processed successfully"));
+            return ResponseEntity.ok(
+                    SingleResponse.success("Callback processed successfully", Map.of("status", 0))
+            );
 
         } catch (SecurityException e) {
             log.error("PayWay signature verification failed: {}", e.getMessage());
-            return ResponseEntity.status(403).body(Map.of("status", 1, "message", "Invalid signature"));
+            return ResponseEntity.status(403).body(
+                    SingleResponse.success(false, "Invalid signature", HttpStatus.FORBIDDEN, Map.of("status", 1))
+            );
         } catch (IllegalArgumentException e) {
             log.error("Resource error processing PayWay callback: {}", e.getMessage());
-            return ResponseEntity.badRequest().body(Map.of("status", 1, "message", e.getMessage()));
+            return ResponseEntity.badRequest().body(
+                    SingleResponse.success(false, e.getMessage(), HttpStatus.BAD_REQUEST, Map.of("status", 1))
+            );
         } catch (Exception e) {
             log.error("Unexpected error handling PayWay callback", e);
-            return ResponseEntity.internalServerError().body(Map.of("status", 1, "message", "Internal server error"));
+            return ResponseEntity.internalServerError().body(
+                    SingleResponse.success(false, "Internal server error", HttpStatus.INTERNAL_SERVER_ERROR, Map.of("status", 1))
+            );
         }
     }
-
-    /**
-     * 3. Check PayWay transaction status
-     * GET /payments/payway/check/{tranId}
-     */
-    @GetMapping("/check/{tranId}")
-    public ResponseEntity<SingleResponse<PayWayCheckTransactionResponse>> checkTransaction(
-            @PathVariable String tranId
-    ) {
-        log.info("Checking PayWay transaction status for tranId: {}", tranId);
-        PayWayCheckTransactionResponse response = service.checkTransaction(tranId);
-
-        return ResponseEntity.ok(
-                SingleResponse.success("Successfully checked PayWay transaction", response)
-        );
-    }
-
     /**
      * 4. Cancel payment
      * POST /payments/payway/cancel/{orderId}
