@@ -43,11 +43,12 @@ spring:
 #    password: skinCareStore
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 30
-      minimum-idle: 10
-      idle-timeout: 30000
-      max-lifetime: 1800000
-      connection-timeout: 3000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      initialization-fail-timeout: -1   # don't crash startup if DB is still waking
+      idle-timeout: 120000
+      max-lifetime: 600000
 
   mvc:
     async:
@@ -136,7 +137,8 @@ logging:
     org.springframework.web: DEBUG
     org.springframework.boot.web.servlet.support: DEBUG
     org.hibernate.SQL: DEBUG
-
+    org.hibernate.orm.jdbc.bind: TRACE      # Hibernate 6+ (Spring Boot 3.x)
+    # org.hibernate.type.descriptor.sql.BasicBinder: TRACE   # use this instead on Hibernate 5
 telegram:
   bot:
     enabled: ${TELEGRAM_BOT_ENABLED:false}

@@ -9,6 +9,7 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.response.OrderDetailResponse;
 import com.tola.rupp.kh.store.SkinCareStore.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +33,7 @@ public class OrderController {
         return ResponseEntity.ok(SingleResponse.success("Order Product Successfully",null));
     }
     @GetMapping("/report")
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<SingleResponse<List<ReportOrderDto>>> getOrderReport(){
         List<ReportOrderDto> reports = orderService.getOrderReport();
 
