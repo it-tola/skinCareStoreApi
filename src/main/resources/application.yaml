@@ -26,6 +26,23 @@ app:
     allow-credentials: true
     max-age: 3600
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        max.block.ms: 5000   # fail fast if Kafka is down, instead of hanging 60s
+    consumer:
+      group-id: store-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.tola.rupp.kh.store.SkinCareStore
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.tola.rupp.kh.store.SkinCareStore.event.OrderPlacedEvent
   datasource:
 #    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/app}
 #    username: ${SPRING_DATASOURCE_USERNAME:postgres}
@@ -104,7 +121,8 @@ bakong:
   merchant-city: Phnom Penh
 payway:
   # Sandbox. Swap for the production host + production keys when ABA gives you live credentials.
-  base-url: https://checkout-sandbox.payway.com.kh
+  base-url: https://checkout-sandbox.payway.com.kh/
+#  base-url: https://checkout.payway.com.kh/
   merchant-id: ${PAYWAY_MERCHANT_ID:ec478715}      # e.g. ec000002 (from the sandbox email)
   api-key: ${PAYWAY_API_KEY:1c6251cdbe1952e76438967aa1451f57009366d7}              # the API key from the same email. Never commit it.
 
