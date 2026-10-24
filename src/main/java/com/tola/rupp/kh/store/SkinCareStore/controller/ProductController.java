@@ -22,6 +22,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -40,6 +41,7 @@ public class ProductController {
     private final CloudinaryService cloudinaryService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SALE')")
     public ResponseEntity<SingleResponse<ProductDto>> create(@ModelAttribute @Validated ProductDto productDto,
                                                              @RequestParam("image") MultipartFile image){
         String uploadImage = cloudinaryService.uploadImage(image);
@@ -62,6 +64,7 @@ public class ProductController {
     }
 
     @PatchMapping("/setSalePrice/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
     public ResponseEntity<SingleResponse<ProductDto>> setSalePrice(@PathVariable UUID id, @RequestBody @Validated ProductDto salePrice){
         Product request = ProductMapper.INSTANCE.toRequest(salePrice);
          request = productService.setSalePrice(id, request);

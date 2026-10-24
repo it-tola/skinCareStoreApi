@@ -10,14 +10,20 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@NamedEntityGraph(
-        name = "Product.withRelations",
-        attributeNodes = {
-                @NamedAttributeNode("category"),
-                @NamedAttributeNode("brand"),
-                @NamedAttributeNode("colours")}
+@NamedEntityGraph(name = "Product.withRelations", attributeNodes = {@NamedAttributeNode("category"), @NamedAttributeNode("brand"), @NamedAttributeNode("colours")})
+@Table(
+    name = "tbl_products",
+    indexes = {
+        // NOTE: product_name already has a unique index from @Column(unique=true),
+        //       so we do NOT add a duplicate @Index for it here.
+        @Index(name = "idx_product_brand",           columnList = "brand_id"),
+        @Index(name = "idx_product_category",        columnList = "category_id"),
+        @Index(name = "idx_product_available_stock", columnList = "available_stock"),
+        @Index(name = "idx_product_created_at",      columnList = "created_at"),
+        @Index(name = "idx_product_sale_price",      columnList = "sale_price"),
+        @Index(name = "idx_product_is_active",       columnList = "is_active")
+    }
 )
-@Table(name = "tbl_products")
 @Getter
 @Setter
 @Builder
