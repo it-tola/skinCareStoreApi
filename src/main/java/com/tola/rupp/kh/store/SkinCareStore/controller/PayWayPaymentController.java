@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.PayWayCallbackRequest;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.PayWayPurchaseRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayCheckPaymentResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayPurchaseResponse;
 import com.tola.rupp.kh.store.SkinCareStore.dto.response.PayWayQrPurchaseResponse;
 import com.tola.rupp.kh.store.SkinCareStore.service.PayWayPaymentService;
@@ -43,7 +44,7 @@ public class PayWayPaymentController {
     }
 
     /**
-     * 1. Create PayWay payment (Initiate Checkout)
+     * 1. Create PayWay payment (Initiate Hosted Checkout)
      * POST /payments/payway/purchase
      */
     @PostMapping("/purchase")
@@ -57,17 +58,47 @@ public class PayWayPaymentController {
     }
 
     /**
-     * 2. PayWay Webhook / Instant Payment Notification (IPN)
+     * 2. Check / Verify transaction status with PayWay & complete payment if approved
+     * GET or POST /payments/payway/check-payment/{tranId}
+     */
+    @RequestMapping(value = "/check-payment/{tranId}", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<SingleResponse<PayWayCheckPaymentResponse>> checkPayment(@PathVariable String tranId) {
+        log.info("Checking PayWay payment status for tranId: {}", tranId);
+        PayWayCheckPaymentResponse response = service.checkPayment(tranId);
+
+        return ResponseEntity.ok(
+                SingleResponse.success(response.message(), response)
+        );
+    }
+
+    /**
+     * 2.1 Check / Verify transaction status by Order UUID & complete payment if approved
+     * GET or POST /payments/payway/check-payment-by-order/{orderId}
+     */
+    @RequestMapping(value = "/check-payment-by-order/{orderId}", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<SingleResponse<PayWayCheckPaymentResponse>> checkPaymentByOrderId(@PathVariable UUID orderId) {
+        log.info("Checking PayWay payment status for orderId: {}", orderId);
+        PayWayCheckPaymentResponse response = service.checkPaymentByOrderId(orderId);
+
+        return ResponseEntity.ok(
+                SingleResponse.success(response.message(), response)
+        );
+    }
+
+    /**
+     * 3. PayWay Webhook / Instant Payment Notification (IPN)
      * POST /payments/payway/callback
      * <p>
-     * MUST be publicly accessible (no JWT/auth filter).
+     * MUST be publicly accessible without JWT filter.
      * Accepts both JSON and Form-UrlEncoded/Multipart formats.
      */
     @PostMapping(value = "/callback", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_FORM_URLENCODED_VALUE, MediaType.MULTIPART_FORM_DATA_VALUE})
-    public ResponseEntity<SingleResponse<Map<String, Object>>> callback(@RequestBody(required = false) String rawBody,
-            @RequestParam(required = false) Map<String, String> formParams, @RequestHeader(value = "X-PAYWAY-HMAC-SHA512", required = false) String signature) {
+    public ResponseEntity<SingleResponse<Map<String, Object>>> callback(
+            @RequestBody(required = false) String rawBody,
+            @RequestParam(required = false) Map<String, String> formParams,
+            @RequestHeader(value = "X-PAYWAY-HMAC-SHA512", required = false) String signature) {
 
-        log.info("PayWay callback received. Signature header: {}", signature);
+        log.info("PayWay callback received. Signature header present: {}", signature != null);
 
         try {
             Map<String, Object> rawFields;
@@ -114,6 +145,7 @@ public class PayWayPaymentController {
             );
         }
     }
+
     /**
      * 4. Cancel payment
      * POST /payments/payway/cancel/{orderId}

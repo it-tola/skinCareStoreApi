@@ -146,9 +146,10 @@ payway:
 
   # Must be PUBLIC URLs and the domain must be whitelisted in your PayWay merchant profile.
   # For local testing use a tunnel (ngrok / cloudflared) and whitelist that domain.
-  return-url: https://YOUR-TUNNEL.ngrok-free.app/api/payway/callback
-  cancel-url: https://YOUR-TUNNEL.ngrok-free.app/cancel.html
-  continue-success-url: https://YOUR-TUNNEL.ngrok-free.app/thank-you.html
+  return-url: ${PAYWAY_RETURN_URL:https://YOUR-TUNNEL.ngrok-free.app/api/v1/payments/payway/callback}
+  cancel-url: ${PAYWAY_CANCEL_URL:https://YOUR-TUNNEL.ngrok-free.app/cancel.html}
+  callback-url: ${PAYWAY_CALLBACK_URL:https://YOUR-TUNNEL.ngrok-free.app/api/v1/payments/payway/callback}
+  continue-success-url: ${PAYWAY_CONTINUE_SUCCESS_URL:https://YOUR-TUNNEL.ngrok-free.app/thank-you.html}
 
 cloudinary:
   cloud-name: ${CLOUDBINARY_CLOUD_NAME:dhbko4pck}

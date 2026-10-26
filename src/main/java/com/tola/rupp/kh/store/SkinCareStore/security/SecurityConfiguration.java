@@ -52,7 +52,10 @@ public class SecurityConfiguration {
                                 "/security/public-key",
                                 "/product/getAll",
                                 "/chat/ai",
-                                "/ws/**")
+                                "/ws/**",
+                                "/payments/payway/callback",
+                                "/payments/payway/check-payment/**",
+                                "/payments/payway/check-payment-by-order/**")
                         .permitAll()
                         .requestMatchers("/swagger-ui.html",
                                 "/swagger-ui/**",
