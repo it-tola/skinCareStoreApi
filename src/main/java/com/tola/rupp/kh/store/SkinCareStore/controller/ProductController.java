@@ -10,6 +10,8 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ProductImportHistoryDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.UploadProductImageDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.ProductFilterRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.request.ProductUpdateRequest;
+import jakarta.validation.Valid;
 import com.tola.rupp.kh.store.SkinCareStore.service.CloudinaryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductImportHistoryService;
 import com.tola.rupp.kh.store.SkinCareStore.service.ProductService;
@@ -107,14 +109,14 @@ public class ProductController {
     }
 
     @PutMapping("{id}")
-    public ResponseEntity<SingleResponse<ProductDto>> update(@PathVariable UUID id, @RequestBody ProductDto productDto){
-        Product request = ProductMapper.INSTANCE.toRequest(productDto);
-        Product update = productService.update(id, request);
+    public ResponseEntity<SingleResponse<ProductDto>> update(@PathVariable UUID id, @Valid @RequestBody ProductUpdateRequest request) {
+        Product productRequest = ProductMapper.INSTANCE.toRequest(request);
+        Product update = productService.update(id, productRequest);
         ProductDto response = ProductMapper.INSTANCE.toResponse(update);
 
         return ResponseEntity
                 .ok(SingleResponse
-                        .success("Product is created successfully", response));
+                        .success("Product is updated successfully", response));
     }
 
     @PatchMapping("{id}")

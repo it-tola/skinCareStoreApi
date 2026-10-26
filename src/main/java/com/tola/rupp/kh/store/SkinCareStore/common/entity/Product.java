@@ -47,6 +47,7 @@ public class Product extends BaseEntity {
             joinColumns = @JoinColumn(name = "product_id"),
             inverseJoinColumns = @JoinColumn(name = "colour_id"))
     @BatchSize(size = 50)
+    @Builder.Default
     private List<Colour> colours = new ArrayList<>();
 
     @Column(name = "description", columnDefinition = "TEXT")
@@ -70,6 +71,7 @@ public class Product extends BaseEntity {
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
+    @Builder.Default
     private List<ProductImage> images = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
