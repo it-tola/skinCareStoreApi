@@ -91,25 +91,12 @@ public class AddToCardServiceImpl implements AddToCartService {
         cardItemDetailRepository.saveAll(items);
     }
 
-//    @Override
-//    @Transactional(readOnly = true)
-//    public List<OrderCartItemDto> getCartItems(UUID userId) {
-//        User user = userRepository.findById(userId)
-//                .orElseThrow(() -> new ResourceNotFoundException("user not found" + userId));
-//        return cardItemDetailRepository.findByCart_User_Id(user.getId())
-//                .stream()
-//                .map(AddToCardMapper.INSTANCE::toDto)
-//                .toList();
-//    }
-
     @Override
     @Transactional(readOnly = true)
     public List<OrderCartItemDto> getCartItems(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user not found" + userId));
-        // Defensive query: excludes products already paid in a completed order,
-        // even if isActive was never set to false due to a missed payment callback.
-        return cardItemDetailRepository.findActiveUnpaidCartItems(user.getId())
+        return cardItemDetailRepository.findByCart_User_IdAndIsActiveTrue(user.getId())
                 .stream()
                 .map(AddToCardMapper.INSTANCE::toDto)
                 .toList();

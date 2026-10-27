@@ -6,11 +6,13 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.Cart;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.CartItem;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
+import com.tola.rupp.kh.store.SkinCareStore.config.CacheTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
@@ -33,14 +35,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * differ.
  */
 @DataJpaTest
+@Import(CacheTestConfig.class)
 @ActiveProfiles("test") // expects an application-test.properties/yml with H2 config, or falls back to Spring Boot's auto H2 config if h2 is on the test classpath
 class CardItemDetailRepositoryTest {
 
     @Autowired
     private CardItemDetailRepository cardItemDetailRepository;
-
-    @Autowired
-    private org.springframework.test.context.junit.jupiter.SpringExtension springExtension; // no-op placeholder if unused
 
     @Autowired
     private jakarta.persistence.EntityManager entityManager;
@@ -56,6 +56,8 @@ class CardItemDetailRepositoryTest {
         user = new User();
         // If User uses UUID id generation strategy, leave id null and let JPA assign it.
         user.setEmail("test-user@example.com");
+        user.setFirstName("Jane");
+        user.setStatus(com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus.ACTIVE);
         entityManager.persist(user);
 
         // ---- Cart ----
@@ -74,6 +76,7 @@ class CardItemDetailRepositoryTest {
         cartItem.setCart(cart);
         cartItem.setProduct(product);
         cartItem.setQuantity(2);
+        cartItem.setIsActive(true);
         entityManager.persist(cartItem);
 
         entityManager.flush();
@@ -120,6 +123,45 @@ class CardItemDetailRepositoryTest {
         UUID randomUserId = UUID.randomUUID();
 
         List<CartItem> results = cardItemDetailRepository.findByCart_User_Id(randomUserId);
+
+        assertThat(results).isEmpty();
+    }
+
+    @Test
+    @DisplayName("findByCart_User_IdAndIsActiveTrue returns active items and ignores inactive items")
+    void findByCart_User_IdAndIsActiveTrue_returnsOnlyActiveItems() {
+        // Create an inactive cart item for another product in the same cart
+        Product inactiveProduct = new Product();
+        inactiveProduct.setName("Cleanser");
+        inactiveProduct.setSalePrice(BigDecimal.valueOf(10.00));
+        entityManager.persist(inactiveProduct);
+
+        CartItem inactiveItem = new CartItem();
+        inactiveItem.setCart(cart);
+        inactiveItem.setProduct(inactiveProduct);
+        inactiveItem.setQuantity(1);
+        inactiveItem.setIsActive(false); // e.g. paid and cleared
+        entityManager.persist(inactiveItem);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<CartItem> activeItems = cardItemDetailRepository.findByCart_User_IdAndIsActiveTrue(user.getId());
+
+        assertThat(activeItems).hasSize(1);
+        assertThat(activeItems.getFirst().getProduct().getId()).isEqualTo(product.getId());
+        assertThat(activeItems.getFirst().getIsActive()).isTrue();
+    }
+
+    @Test
+    @DisplayName("findByCart_User_IdAndIsActiveTrue returns empty when all cart items are inactive")
+    void findByCart_User_IdAndIsActiveTrue_whenAllInactive_returnsEmpty() {
+        CartItem item = entityManager.find(CartItem.class, cartItem.getId());
+        item.setIsActive(false);
+        entityManager.persist(item);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<CartItem> results = cardItemDetailRepository.findByCart_User_IdAndIsActiveTrue(user.getId());
 
         assertThat(results).isEmpty();
     }
