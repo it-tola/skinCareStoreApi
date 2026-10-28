@@ -11,19 +11,15 @@ import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.property.GoogleProperties;
-import com.tola.rupp.kh.store.SkinCareStore.exception.TooManyAttemptsException;
-import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
+import com.tola.rupp.kh.store.SkinCareStore.dto.auth.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpVerifyRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.EmailOtpRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.EmailOtpVerifyRequest;
 import com.tola.rupp.kh.store.SkinCareStore.exception.DuplicateResourceException;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
+import com.tola.rupp.kh.store.SkinCareStore.exception.TooManyAttemptsException;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import org.springframework.cache.annotation.CacheEvict;
@@ -33,12 +29,14 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Map;
-import java.util.Optional;
 
 @Service
 @ToString
@@ -47,9 +45,9 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
-    private final JwtService jwtService;
+    private final SecurityContextRepository securityContextRepository;
     private final TwilioOtpService twilioOtpService;
-    private final EmailOtpService  emailOtpService;
+    private final EmailOtpService emailOtpService;
     private final GoogleProperties googleConfig;
     private final AuditServiceImpl auditService;
     private final LoginAttemptService loginAttemptService;
@@ -66,6 +64,7 @@ public class AuthServiceImpl implements AuthService {
             throw new DuplicateResourceException("Phone number is already registered.");
         }
 
+        // Never trust frontend-supplied roles for public self-registration: enforce ROLE_USER
         User user = User.builder()
                 .email(registerRequest.getEmail())
                 .phoneNumber(registerRequest.getPhoneNumber())
@@ -75,8 +74,7 @@ public class AuthServiceImpl implements AuthService {
                 .gender(registerRequest.getGender())
                 .provider("System TKL")
                 .status(UserStatus.PENDING)
-                .role(Role.valueOf(Optional.ofNullable(registerRequest.getRole())
-                                .orElse(String.valueOf(Role.ROLE_USER))))
+                .role(Role.ROLE_USER)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -88,14 +86,15 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     @CacheEvict(value = "login", allEntries = true)
     @Auditable(actions = AuditActions.LOGIN, module = "AUTH", description = "Login Account")
-    public AuthResponse login(LoginRequest loginRequest, String ip) {
+    public AuthResponse login(LoginRequest loginRequest, String ip, HttpServletRequest request, HttpServletResponse response) {
 
         if (loginAttemptService.isBlocked(ip)) {
             throw new TooManyAttemptsException(loginAttemptService.getBlockMessage(ip));
         }
 
+        Authentication authentication;
         try {
-            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
                     loginRequest.getPhoneNumber(),
                     loginRequest.getPassword()));
         } catch (BadCredentialsException e) {
@@ -104,12 +103,42 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = userRepository.findByPhoneNumber(loginRequest.getPhoneNumber())
+                .or(() -> userRepository.findByEmail(loginRequest.getPhoneNumber()))
                 .orElseThrow(() -> new BadCredentialsException("Invalid phone number or password."));
 
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new DisabledException("Account is not active. Verify OTP before login.");
         }
         loginAttemptService.loginSucceeded(ip);
+
+        // Session creation and fixation protection
+        if (request != null) {
+            if (request.getSession(false) != null) {
+                request.changeSessionId();
+            }
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+            if (response != null && securityContextRepository != null) {
+                securityContextRepository.saveContext(context, request, response);
+            }
+            HttpSession session = request.getSession(true);
+            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        }
+
+        return toAuthResponse(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuthResponse getCurrentUser(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new BadCredentialsException("Unauthenticated");
+        }
+        String identifier = authentication.getName();
+        User user = userRepository.findByPhoneNumber(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with identifier: " + identifier));
         return toAuthResponse(user);
     }
 
@@ -137,7 +166,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Auditable(actions = AuditActions.LOGIN, module = "AUTH", description = "Login Account With Google")
-    public AuthResponse loginGoogle(GoogleLoginRequest request){
+    public AuthResponse loginGoogle(GoogleLoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
 
         GoogleIdToken.Payload payload = verifyGoogleToken(request.getToken());
         String firstName = (String) payload.get("given_name");
@@ -145,19 +174,35 @@ public class AuthServiceImpl implements AuthService {
         String email = payload.getEmail();
         String avatar = (String) payload.get("picture");
         User user = userRepository
-                        .findByEmail(email)
-                        .orElseGet(() -> {
-                            User newUser = new User();
-                            newUser.setEmail(email);
-                            newUser.setFirstName(firstName);
-                            newUser.setLastName(lastName);
-                            newUser.setAvatar(avatar);
-                            newUser.setProvider("GOOGLE");
-                            newUser.setProviderId(payload.getSubject());
-                            newUser.setRole(Role.ROLE_USER);
-                            newUser.setStatus(UserStatus.ACTIVE);
-                            return userRepository.save(newUser);
-                        });
+                .findByEmail(email)
+                .orElseGet(() -> {
+                    User newUser = new User();
+                    newUser.setEmail(email);
+                    newUser.setFirstName(firstName);
+                    newUser.setLastName(lastName);
+                    newUser.setAvatar(avatar);
+                    newUser.setProvider("GOOGLE");
+                    newUser.setProviderId(payload.getSubject());
+                    newUser.setRole(Role.ROLE_USER);
+                    newUser.setStatus(UserStatus.ACTIVE);
+                    return userRepository.save(newUser);
+                });
+
+        if (httpRequest != null) {
+            if (httpRequest.getSession(false) != null) {
+                httpRequest.changeSessionId();
+            }
+            Authentication auth = new UsernamePasswordAuthenticationToken(
+                    user.getUsername(), null, user.getAuthorities());
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(auth);
+            SecurityContextHolder.setContext(context);
+            if (httpResponse != null && securityContextRepository != null) {
+                securityContextRepository.saveContext(context, httpRequest, httpResponse);
+            }
+            HttpSession session = httpRequest.getSession(true);
+            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        }
 
         return toAuthResponse(user);
     }
@@ -168,7 +213,7 @@ public class AuthServiceImpl implements AuthService {
         return userRepository.findAll(pageable).map(this::toAuthResponse);
     }
 
-    private GoogleIdToken.Payload verifyGoogleToken(String token){
+    private GoogleIdToken.Payload verifyGoogleToken(String token) {
         try {
             GoogleIdTokenVerifier verifier =
                     new GoogleIdTokenVerifier.Builder(
@@ -177,17 +222,18 @@ public class AuthServiceImpl implements AuthService {
                             .setAudience(googleConfig.getClientIds())
                             .build();
             GoogleIdToken idToken = verifier.verify(token);
-            if(idToken == null){
+            if (idToken == null) {
                 throw new RuntimeException("Invalid Google token");
             }
             return idToken.getPayload();
-        }catch(Exception e){
+        } catch (Exception e) {
             throw new RuntimeException("Google authentication failed");
         }
     }
 
     private AuthResponse toAuthResponse(User user) {
         return AuthResponse.builder()
+                .id(user.getId())
                 .userId(user.getId())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
@@ -196,8 +242,6 @@ public class AuthServiceImpl implements AuthService {
                 .role(user.getRole())
                 .avatar(user.getAvatar())
                 .status(user.getStatus())
-                .accessToken(jwtService.generateAccessToken(user))
-                .refreshToken(jwtService.generateRefreshToken(user))
                 .build();
     }
 
@@ -205,7 +249,6 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void sendEmailOtp(EmailOtpRequest request) {
-        // Validate the email belongs to a registered user
         userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No account found with email: " + request.getEmail()));
@@ -221,8 +264,7 @@ public class AuthServiceImpl implements AuthService {
                         "No account found with email: " + request.getEmail()));
 
         if (!emailOtpService.verifyOtp(request.getEmail(), request.getCode())) {
-            throw new org.springframework.security.authentication.BadCredentialsException(
-                    "Invalid or expired OTP code.");
+            throw new BadCredentialsException("Invalid or expired OTP code.");
         }
 
         user.setStatus(UserStatus.ACTIVE);
@@ -236,6 +278,5 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         return toAuthResponse(user);
-
     }
 }

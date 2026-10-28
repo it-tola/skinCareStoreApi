@@ -1,11 +1,17 @@
 package com.tola.rupp.kh.store.SkinCareStore.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tola.rupp.kh.store.SkinCareStore.data.SingleResponse;
+import com.tola.rupp.kh.store.SkinCareStore.security.csrf.CsrfCookieFilter;
+import com.tola.rupp.kh.store.SkinCareStore.security.csrf.SpaCsrfTokenRequestHandler;
 import com.tola.rupp.kh.store.SkinCareStore.security.handler.CustomAccessDeniedHandler;
 import com.tola.rupp.kh.store.SkinCareStore.security.handler.CustomAuthenticationEntryPoint;
-import com.tola.rupp.kh.store.SkinCareStore.security.jwt.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -19,57 +25,124 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
+
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfiguration {
+
     private final CorsConfigurationSource corsConfigurationSource;
     private final UserDetailsService userDetailsService;
     private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectMapper objectMapper;
+
+    @Value("${server.servlet.session.cookie.secure:false}")
+    private boolean sessionCookieSecure;
+
     @Bean
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository tokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        tokenRepository.setCookiePath("/");
+        tokenRepository.setCookieCustomizer(cookie -> {
+            cookie.sameSite("Lax");
+            cookie.path("/");
+            if (sessionCookieSecure) {
+                cookie.secure(true);
+            }
+        });
+        return tokenRepository;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository())
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                        .ignoringRequestMatchers(
+                                "/payments/payway/**",
+                                "/ws/**"
+                        )
+                )
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests( auth -> auth
-                        .requestMatchers("/auth/**",
+                .securityContext(context -> context.securityContextRepository(securityContextRepository()))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionFixation(fixation -> fixation.changeSessionId())
+                )
+                .logout(logout -> logout
+                        .logoutUrl("/auth/logout")
+                        .logoutSuccessHandler((request, response, authentication) -> {
+                            response.setStatus(HttpServletResponse.SC_OK);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                            SingleResponse<Void> body = SingleResponse.success("Logged out successfully", null);
+                            objectMapper.writeValue(response.getWriter(), body);
+                        })
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
+                )
+                .authorizeHttpRequests(auth -> auth
+                        // Public auth endpoints
+                        .requestMatchers(
                                 "/auth/login",
-                                "/api/public/**",
-                                "/security/public-key",
+                                "/auth/register",
+                                "/auth/otp/**",
+                                "/auth/google",
+                                "/auth/csrf",
+                                "/security/public-key"
+                        ).permitAll()
+                        // Public operational endpoints
+                        .requestMatchers(
                                 "/product/getAll",
                                 "/chat/ai",
                                 "/ws/**",
                                 "/payments/payway/callback",
                                 "/payments/payway/check-payment/**",
-                                "/payments/payway/check-payment-by-order/**")
-                        .permitAll()
-                        .requestMatchers("/swagger-ui.html",
+                                "/payments/payway/check-payment-by-order/**",
+                                "/swagger-ui.html",
                                 "/swagger-ui/**",
-                                "/v3/api-docs/**")
-                        .permitAll()
-                        .anyRequest().authenticated())
+                                "/v3/api-docs/**"
+                        ).permitAll()
+                        // Admin-only endpoints
+                        .requestMatchers(
+                                "/auth/viewAll",
+                                "/category-percentage/**",
+                                "/delivery-settings/**",
+                                "/suppliers/**"
+                        ).hasRole("ADMIN")
+                        // Default: protect all other authenticated endpoints
+                        .anyRequest().authenticated()
+                )
                 .authenticationProvider(authenticationProviderBean())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> {
                     ex.authenticationEntryPoint(customAuthenticationEntryPoint);
                     ex.accessDeniedHandler(customAccessDeniedHandler);
                 })
                 .build();
-
     }
 
     @Bean
@@ -78,7 +151,7 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    public AuthenticationProvider authenticationProviderBean() throws Exception {
+    public AuthenticationProvider authenticationProviderBean() {
         DaoAuthenticationProvider authenticationProvider = new DaoAuthenticationProvider(userDetailsService);
         authenticationProvider.setPasswordEncoder(passwordEncoder());
         return authenticationProvider;

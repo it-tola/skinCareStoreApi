@@ -18,12 +18,18 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
     private final ObjectMapper objectMapper;
+
     @Override
-    public void commence(@NonNull HttpServletRequest request, HttpServletResponse response, @NonNull AuthenticationException authException) throws IOException, ServletException {
+    public void commence(@NonNull HttpServletRequest request,
+                         HttpServletResponse response,
+                         @NonNull AuthenticationException authException) throws IOException, ServletException {
         response.setContentType("application/json");
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setCharacterEncoding("UTF-8");
-        ErrorResponse<Object> errorResponse = ErrorResponse.error(HttpStatus.UNAUTHORIZED,"Please put your access token or Email and Password to Authenticate.");
+        ErrorResponse<Object> errorResponse = ErrorResponse.error(
+                HttpStatus.UNAUTHORIZED,
+                "Full authentication is required to access this resource."
+        );
         String jsonString = objectMapper.writeValueAsString(errorResponse);
         response.getWriter().write(jsonString);
     }
