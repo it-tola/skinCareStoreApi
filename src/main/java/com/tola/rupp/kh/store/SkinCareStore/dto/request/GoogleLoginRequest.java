@@ -6,5 +6,12 @@ import lombok.Data;
 public class GoogleLoginRequest {
 
     private String token;
+    private String credential;
 
+    public String getToken() {
+        if (token != null && !token.isBlank()) {
+            return token;
+        }
+        return credential;
+    }
 }

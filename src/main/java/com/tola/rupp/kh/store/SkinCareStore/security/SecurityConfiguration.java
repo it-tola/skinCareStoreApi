@@ -80,6 +80,12 @@ public class SecurityConfiguration {
                         .csrfTokenRepository(csrfTokenRepository())
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                         .ignoringRequestMatchers(
+                                "/auth/login",
+                                "/auth/register",
+                                "/auth/otp/**",
+                                "/auth/google",
+                                "/auth/csrf",
+                                "/security/public-key",
                                 "/payments/payway/**",
                                 "/ws/**"
                         )
