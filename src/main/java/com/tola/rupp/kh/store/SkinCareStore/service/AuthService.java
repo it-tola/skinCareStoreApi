@@ -1,27 +1,33 @@
 package com.tola.rupp.kh.store.SkinCareStore.service;
 
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
+import com.tola.rupp.kh.store.SkinCareStore.dto.auth.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpVerifyRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.EmailOtpRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.EmailOtpVerifyRequest;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 
 public interface AuthService {
     AuthResponse register(RegisterRequest registerRequest);
 
-    AuthResponse login(LoginRequest loginRequest ,String ip);
+    AuthResponse login(LoginRequest loginRequest, String ip, HttpServletRequest request, HttpServletResponse response);
+
+    default AuthResponse login(LoginRequest loginRequest, String ip) {
+        return login(loginRequest, ip, null, null);
+    }
+
+    AuthResponse getCurrentUser(Authentication authentication);
 
     String sendOtp(OtpRequest otpRequest);
 
     void verifyOtp(OtpVerifyRequest otpVerifyRequest);
 
-    AuthResponse loginGoogle(GoogleLoginRequest request);
+    AuthResponse loginGoogle(GoogleLoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse);
+
+    default AuthResponse loginGoogle(GoogleLoginRequest request) {
+        return loginGoogle(request, null, null);
+    }
 
     Page<AuthResponse> handleGetAllUser(Pageable pageable);
 

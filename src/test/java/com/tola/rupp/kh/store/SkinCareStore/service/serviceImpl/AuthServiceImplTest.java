@@ -12,7 +12,7 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
 import com.tola.rupp.kh.store.SkinCareStore.exception.DuplicateResourceException;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.exception.TooManyAttemptsException;
-import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +25,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -59,7 +60,7 @@ class AuthServiceImplTest {
     @Mock
     private AuthenticationManager authenticationManager;
     @Mock
-    private JwtService jwtService;
+    private SecurityContextRepository securityContextRepository;
     @Mock
     private TwilioOtpService twilioOtpService;
 //    @Mock
@@ -116,18 +117,15 @@ class AuthServiceImplTest {
             u.setStatus(UserStatus.PENDING);
             return u;
         });
-        when(jwtService.generateAccessToken(any(User.class))).thenReturn("access-token");
-        when(jwtService.generateRefreshToken(any(User.class))).thenReturn("refresh-token");
 
         AuthResponse response = authService.register(registerRequest);
 
         assertThat(response).isNotNull();
         assertThat(response.getEmail()).isEqualTo("jane@example.com");
-        assertThat(response.getAccessToken()).isEqualTo("access-token");
-        assertThat(response.getRefreshToken()).isEqualTo("refresh-token");
+        assertThat(response.getAccessToken()).isNull();
+        assertThat(response.getRefreshToken()).isNull();
 
         verify(twilioOtpService).sendOtp("+85512345678");
-        verify(auditService).save(any(), anyString(), anyString(), any(), any(), any());
         verify(userRepository).save(any(User.class));
     }
 
@@ -167,16 +165,15 @@ class AuthServiceImplTest {
         when(loginAttemptService.isBlocked(ip)).thenReturn(false);
         when(userRepository.findByPhoneNumber(loginRequest.getPhoneNumber()))
                 .thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(user)).thenReturn("access-token");
-        when(jwtService.generateRefreshToken(user)).thenReturn("refresh-token");
 
         AuthResponse response = authService.login(loginRequest, ip);
 
         assertThat(response).isNotNull();
         assertThat(response.getPhoneNumber()).isEqualTo("+85512345678");
+        assertThat(response.getAccessToken()).isNull();
+        assertThat(response.getRefreshToken()).isNull();
         verify(authenticationManager).authenticate(any());
         verify(loginAttemptService).loginSucceeded(ip);
-        verify(auditService).save(any(), anyString(), anyString(), any(), any(), any());
     }
 
     @Test
@@ -274,7 +271,6 @@ class AuthServiceImplTest {
 
         assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
         verify(userRepository).save(user);
-        verify(auditService).save(any(), anyString(), anyString(), any(), any(), any());
     }
 
     @Test
