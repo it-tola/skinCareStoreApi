@@ -47,6 +47,7 @@ public class User extends BaseEntity implements UserDetails {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false,name = "user_status")
+    @Builder.Default
     private UserStatus status = UserStatus.ACTIVE;
 
     @Enumerated(EnumType.STRING)
@@ -56,13 +57,33 @@ public class User extends BaseEntity implements UserDetails {
     @Column(name = "avatar")
     private String avatar;
 
-
     @Column(name = "provider")
     private String provider;
 
-
     @Column(name = "provider_id")
     private String providerId;
+
+    @Column(name = "ip_address", length = 100)
+    private String ipAddress;
+
+    @Column(name = "device_name", length = 255)
+    private String deviceName;
+
+    public void setIpAddress(String ipAddress) {
+        if (ipAddress != null && ipAddress.length() > 100) {
+            this.ipAddress = ipAddress.substring(0, 100);
+        } else {
+            this.ipAddress = ipAddress;
+        }
+    }
+
+    public void setDeviceName(String deviceName) {
+        if (deviceName != null && deviceName.length() > 255) {
+            this.deviceName = deviceName.substring(0, 255);
+        } else {
+            this.deviceName = deviceName;
+        }
+    }
 
     @Override
     public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {

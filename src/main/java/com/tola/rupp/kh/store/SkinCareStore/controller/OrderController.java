@@ -34,7 +34,6 @@ public class OrderController {
         return ResponseEntity.ok(SingleResponse.success("Order Product Successfully",null));
     }
     @GetMapping("/report")
-    @EncryptResponse
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<SingleResponse<List<ReportOrderDto>>> getOrderReport(){
         List<ReportOrderDto> reports = orderService.getOrderReport();

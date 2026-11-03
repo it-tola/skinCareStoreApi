@@ -41,6 +41,16 @@ public class AuthResponse {
 
     private UserStatus status;
 
+    private String ipAddress;
+
+    private String deviceName;
+
+    private Boolean mfaRequired;
+
+    private String mfaSessionToken;
+
+    private String message;
+
     public UUID getId() {
         return id != null ? id : userId;
     }

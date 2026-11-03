@@ -14,5 +14,7 @@ public class EmailOtpVerifyRequest {
     @NotBlank
     @Size(min = 6, max = 6, message = "OTP must be exactly 6 digits")
     private String code;
+
+    private String deviceName;
 }
 

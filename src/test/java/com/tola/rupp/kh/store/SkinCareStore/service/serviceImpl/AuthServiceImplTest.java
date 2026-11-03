@@ -1,17 +1,20 @@
 package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.UserRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.User;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.AuthResponse;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.LoginRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.OtpVerifyRequest;
-import com.tola.rupp.kh.store.SkinCareStore.dto.auth.RegisterRequest;
+import com.tola.rupp.kh.store.SkinCareStore.dto.auth.*;
 import com.tola.rupp.kh.store.SkinCareStore.exception.DuplicateResourceException;
 import com.tola.rupp.kh.store.SkinCareStore.exception.ResourceNotFoundException;
 import com.tola.rupp.kh.store.SkinCareStore.exception.TooManyAttemptsException;
+import com.tola.rupp.kh.store.SkinCareStore.security.jwt.service.JwtService;
+import com.tola.rupp.kh.store.SkinCareStore.security.reauth.ReAuthService;
+import com.tola.rupp.kh.store.SkinCareStore.security.session.RedisAdminSessionService;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.security.core.Authentication;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -69,6 +72,18 @@ class AuthServiceImplTest {
     private AuditServiceImpl auditService;
     @Mock
     private LoginAttemptService loginAttemptService;
+    @Mock
+    private JwtService jwtService;
+    @Mock
+    private RedisAdminSessionService redisAdminSessionService;
+    @Mock
+    private ReAuthService reAuthService;
+    @Mock
+    private StringRedisTemplate redisTemplate;
+    @Mock
+    private ObjectMapper objectMapper;
+    @Mock
+    private EmailOtpService emailOtpService;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -302,5 +317,97 @@ class AuthServiceImplTest {
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verifyNoInteractions(twilioOtpService);
+    }
+
+    @Test
+    @DisplayName("login: admin role triggers MFA challenge, returns mfaRequired=true")
+    void login_adminRole_requiresMfa() {
+        String ip = "127.0.0.1";
+        user.setRole(Role.ROLE_ADMIN);
+
+        when(loginAttemptService.isBlocked(ip)).thenReturn(false);
+        when(userRepository.findByPhoneNumber(loginRequest.getPhoneNumber())).thenReturn(Optional.of(user));
+        ValueOperations<String, String> ops = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+
+        AuthResponse response = authService.login(loginRequest, ip);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getMfaRequired()).isTrue();
+        assertThat(response.getMfaSessionToken()).isNotNull();
+        assertThat(response.getRole()).isEqualTo(Role.ROLE_ADMIN);
+        assertThat(response.getAccessToken()).isNull();
+    }
+
+    @Test
+    @DisplayName("login: user role returns JWT access and refresh tokens")
+    void login_userRole_returnsJwtTokens() {
+        String ip = "127.0.0.1";
+        user.setRole(Role.ROLE_USER);
+
+        when(loginAttemptService.isBlocked(ip)).thenReturn(false);
+        when(userRepository.findByPhoneNumber(loginRequest.getPhoneNumber())).thenReturn(Optional.of(user));
+        when(jwtService.generateAccessToken(user)).thenReturn("mock-access-token");
+        when(jwtService.generateRefreshToken(user)).thenReturn("mock-refresh-token");
+
+        AuthResponse response = authService.login(loginRequest, ip);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getAccessToken()).isEqualTo("mock-access-token");
+        assertThat(response.getRefreshToken()).isEqualTo("mock-refresh-token");
+        assertThat(response.getMfaRequired()).isNull();
+    }
+
+    @Test
+    @DisplayName("refreshToken: validates token and returns fresh tokens")
+    void refreshToken_success() {
+        RefreshTokenRequest request = new RefreshTokenRequest("valid-refresh-token");
+        when(jwtService.extractUsername("valid-refresh-token")).thenReturn("jane@example.com");
+        when(userRepository.findByPhoneNumber("jane@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.isValid("valid-refresh-token", user)).thenReturn(true);
+        when(jwtService.generateAccessToken(user)).thenReturn("new-access-token");
+        when(jwtService.generateRefreshToken(user)).thenReturn("new-refresh-token");
+
+        AuthResponse response = authService.refreshToken(request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getAccessToken()).isEqualTo("new-access-token");
+        assertThat(response.getRefreshToken()).isEqualTo("new-refresh-token");
+    }
+
+    @Test
+    @DisplayName("reAuthenticate: verifies password and grants 5-minute window")
+    void reAuthenticate_success() {
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("jane@example.com");
+        when(userRepository.findByPhoneNumber("jane@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Password123!", user.getPassword())).thenReturn(true);
+
+        ReAuthRequest request = new ReAuthRequest("Password123!");
+        authService.reAuthenticate(request, auth);
+
+        verify(reAuthService).grantReAuth(user.getId());
+    }
+
+    @Test
+    @DisplayName("changePassword: verifies current password, updates and consumes reauth")
+    void changePassword_success() {
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("jane@example.com");
+        when(userRepository.findByPhoneNumber("jane@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("OldPassword123!", user.getPassword())).thenReturn(true);
+        when(passwordEncoder.encode("NewPassword123!")).thenReturn("encoded-new-password");
+
+        ChangePasswordRequest request = new ChangePasswordRequest("OldPassword123!", "NewPassword123!", "NewPassword123!");
+        authService.changePassword(request, auth);
+
+        verify(passwordEncoder).encode("NewPassword123!");
+        verify(userRepository).save(user);
+        verify(reAuthService).consumeReAuth(user.getId());
     }
 }

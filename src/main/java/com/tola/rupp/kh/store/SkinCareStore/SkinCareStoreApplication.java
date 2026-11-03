@@ -11,7 +11,6 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication
 @EnableAsync
-@EnableCaching
 @EnableConfigurationProperties(LlamaProperties.class)
 @ConfigurationPropertiesScan
 public class SkinCareStoreApplication {

@@ -66,7 +66,10 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     public List<Brand> findAll(Boolean isActive) {
-        return brandRepository.findByIsActive(true);
+        if (isActive != null) {
+            return brandRepository.findByIsActive(isActive);
+        }
+        return brandRepository.findAll();
     }
 
     @Override

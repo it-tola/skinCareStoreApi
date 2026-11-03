@@ -6,7 +6,12 @@ import com.tola.rupp.kh.store.SkinCareStore.security.csrf.CsrfCookieFilter;
 import com.tola.rupp.kh.store.SkinCareStore.security.csrf.SpaCsrfTokenRequestHandler;
 import com.tola.rupp.kh.store.SkinCareStore.security.handler.CustomAccessDeniedHandler;
 import com.tola.rupp.kh.store.SkinCareStore.security.handler.CustomAuthenticationEntryPoint;
+import com.tola.rupp.kh.store.SkinCareStore.security.jwt.JwtAuthenticationFilter;
+import com.tola.rupp.kh.store.SkinCareStore.security.session.AdminRedisSessionFilter;
+import com.tola.rupp.kh.store.SkinCareStore.security.session.RedisAdminSessionService;
+import com.tola.rupp.kh.store.SkinCareStore.security.turnstile.TurnstileFilter;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +30,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -44,13 +50,17 @@ public class SecurityConfiguration {
     private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
     private final ObjectMapper objectMapper;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final AdminRedisSessionFilter adminRedisSessionFilter;
+    private final RedisAdminSessionService redisAdminSessionService;
+    private final TurnstileFilter turnstileFilter;
 
     @Value("${server.servlet.session.cookie.secure:false}")
     private boolean sessionCookieSecure;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(12);
     }
 
     @Bean
@@ -83,6 +93,8 @@ public class SecurityConfiguration {
                                 "/auth/login",
                                 "/auth/register",
                                 "/auth/otp/**",
+                                "/auth/mfa/**",
+                                "/auth/refresh",
                                 "/auth/google",
                                 "/auth/csrf",
                                 "/security/public-key",
@@ -91,6 +103,9 @@ public class SecurityConfiguration {
                         )
                 )
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+                .addFilterBefore(turnstileFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(adminRedisSessionFilter, CsrfCookieFilter.class)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .securityContext(context -> context.securityContextRepository(securityContextRepository()))
@@ -101,6 +116,11 @@ public class SecurityConfiguration {
                 .logout(logout -> logout
                         .logoutUrl("/auth/logout")
                         .logoutSuccessHandler((request, response, authentication) -> {
+                            HttpSession session = request.getSession(false);
+                            if (session != null) {
+                                redisAdminSessionService.invalidate(session.getId());
+                            }
+                            redisAdminSessionService.attachClearAdminSessionCookie(response);
                             response.setStatus(HttpServletResponse.SC_OK);
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -117,6 +137,8 @@ public class SecurityConfiguration {
                                 "/auth/login",
                                 "/auth/register",
                                 "/auth/otp/**",
+                                "/auth/mfa/**",
+                                "/auth/refresh",
                                 "/auth/google",
                                 "/auth/csrf",
                                 "/security/public-key"

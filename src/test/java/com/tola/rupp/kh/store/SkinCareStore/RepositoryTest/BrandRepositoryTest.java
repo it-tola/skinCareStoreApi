@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @DataJpaTest
 @ActiveProfiles("test")
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
 class BrandRepositoryTest{
 
     @Autowired
@@ -41,10 +41,12 @@ class BrandRepositoryTest{
 
         activeBrand = new Brand();
         activeBrand.setName("CeraVe");
+        activeBrand.setSlug("cerave");
         activeBrand.setIsActive(true);
 
         Brand inactiveBrand = new Brand();
         inactiveBrand.setName("Discontinued Co");
+        inactiveBrand.setSlug("discontinued-co");
         inactiveBrand.setIsActive(false);
 
         activeBrand = brandRepository.save(activeBrand);

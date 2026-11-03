@@ -36,4 +36,6 @@ public class RegisterRequest {
     @NotBlank
     private String gender;
 
+    private String deviceName;
+
 }

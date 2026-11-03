@@ -1,6 +1,5 @@
 package com.tola.rupp.kh.store.SkinCareStore.data;
 
-import com.tola.rupp.kh.store.SkinCareStore.dto.ProductDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

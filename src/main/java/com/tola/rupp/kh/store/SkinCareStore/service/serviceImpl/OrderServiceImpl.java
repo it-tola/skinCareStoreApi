@@ -8,6 +8,7 @@ import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.OrderStatus;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.OrderItemDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.ReportOrderDto;
@@ -139,11 +140,17 @@ public class OrderServiceImpl implements OrderService {
                         "User not found with id: " + userId
                 ));
 
+        // When queried for an admin account, return all store orders
+        // since administrators monitor the store rather than place customer orders
+        if (user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_SUPER_ADMIN) {
+            return getOrderReport();
+        }
+
         return orderRepository.findByUser_IdOrderByCreatedAtDesc(user.getId())
                 .stream()
                 .flatMap(
                         order -> {
-                            Payment payment = paymentRepository.findByOrder(order).orElse(null);
+                            Payment payment = order.getPayment();
                             PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
                             return order.getOrderItemDetails().stream()
                                     .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));

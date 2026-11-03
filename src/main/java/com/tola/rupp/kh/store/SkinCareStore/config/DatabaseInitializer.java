@@ -22,7 +22,9 @@ public class DatabaseInitializer implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE tbl_users ALTER COLUMN password DROP NOT NULL");
             jdbcTemplate.execute("ALTER TABLE tbl_users ALTER COLUMN last_name DROP NOT NULL");
             jdbcTemplate.execute("ALTER TABLE tbl_users ALTER COLUMN gender DROP NOT NULL");
-            log.info("Successfully dropped NOT NULL constraints on tbl_users.");
+            jdbcTemplate.execute("ALTER TABLE tbl_users ADD COLUMN IF NOT EXISTS ip_address VARCHAR(100)");
+            jdbcTemplate.execute("ALTER TABLE tbl_users ADD COLUMN IF NOT EXISTS device_name VARCHAR(255)");
+            log.info("Successfully updated constraints and columns on tbl_users.");
         } catch (Exception e) {
             log.error("Failed to alter tbl_users constraints: {}", e.getMessage());
         }

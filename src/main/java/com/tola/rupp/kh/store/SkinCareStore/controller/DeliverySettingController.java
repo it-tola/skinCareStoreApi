@@ -24,7 +24,7 @@ public class DeliverySettingController {
 
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SingleResponse<DeliverySettingDto>> create(@RequestBody @Valid DeliverySettingDto deliverySettingDto) {
         DeliverySetting entity = deliverySettingMapper.toEntity(deliverySettingDto);
         DeliverySetting deliverySetting = deliverySettingService.createDeliverySetting(entity);

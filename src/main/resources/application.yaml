@@ -92,8 +92,10 @@ spring:
       minimum-idle: 2
       connection-timeout: 30000
       initialization-fail-timeout: -1   # don't crash startup if DB is still waking
-      idle-timeout: 120000
-      max-lifetime: 600000
+      keepalive-time: 30000            # Send keep-alive every 30s to keep Neon awake & pool active
+      max-lifetime: 300000             # 5 minutes, less than Neon's connection timeout
+      idle-timeout: 60000              # 1 minute
+      connection-test-query: SELECT 1  # Validates connection before giving it to queries
 
   mvc:
     async:
@@ -117,6 +119,8 @@ spring:
 
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: update
     properties:
         hibernate:
           default_batch_fetch_size: 50
@@ -132,8 +136,8 @@ springdoc:
   packages-to-scan: com.tola.rupp.kh.store.SkinCareStore
 jwt:
   secret: ${JWT_SECRET:change-me-to-a-long-secret-before-production}
-  access-expiration: ${JWT_ACCESS_EXPIRATION:604800000}
-  refresh-expiration: ${JWT_REFRESH_EXPIRATION:900000}
+  access-expiration: ${JWT_ACCESS_EXPIRATION:900000}       # 15 minutes (short-lived access token)
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}  # 7 days (refresh token)
 twilio:
   account-sid: ${TWILIO_ACCOUNT_SID:ACb851388fab7cd0d3dba242bbaa042cd2}
   auth-token: ${TWILIO_AUTH_TOKEN:a09a520704423f5ca68c6dfbeb8c1fde}
@@ -200,3 +204,27 @@ vapid:
   private:
     key: ${VAPID_PRIVATE_KEY:AONmIfz7K0qVUOPHs0ptzvL_ZNV6k4zjcMBHf0tiIfgZ}
   subject: ${VAPID_SUBJECT:mailto:namtola4444@gmail.com}
+
+captcha:
+  turnstile:
+    enabled: ${TURNSTILE_ENABLED:true}
+    secret-key: ${TURNSTILE_SECRET_KEY:0x4AAAAAAFxIoopF502UsxF7TfZIcuCIa40}
+    verify-url: ${TURNSTILE_VERIFY_URL:https://challenges.cloudflare.com/turnstile/v0/siteverify}
+    fail-open: ${TURNSTILE_FAIL_OPEN:false}
+    timeout-ms: ${TURNSTILE_TIMEOUT_MS:5000}
+    headers:
+      - CF-Turnstile-Response
+      - X-Turnstile-Token
+      - Turnstile-Token
+    methods:
+      - POST
+      - PUT
+      - PATCH
+    protected-paths:
+      - /auth/login
+      - /auth/register
+      - /auth/otp/**
+      - /auth/mfa/**
+    excluded-paths:
+      - /auth/csrf
+      - /security/public-key

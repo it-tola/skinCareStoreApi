@@ -32,7 +32,6 @@ public class CategoryController {
                         .success("Category is created",response));
     }
 
-    @EncryptResponse
     @GetMapping("/getAll")
     public ResponseEntity<SingleResponse<List<CategoryDto>>> getALl() {
 
@@ -50,9 +49,17 @@ public class CategoryController {
 
     @GetMapping
     public ResponseEntity<SingleResponse<List<CategoryDto>>> retrievedData(
-            @RequestParam Boolean status) {
+            @RequestParam(required = false) Boolean status) {
 
-        List<CategoryDto> response = categoryService.findByActive(status);
+        List<CategoryDto> response;
+        if (status == null) {
+            response = categoryService.getAll()
+                    .stream()
+                    .map(CategoryMapper.INSTANCE::toResponse)
+                    .toList();
+        } else {
+            response = categoryService.findByActive(status);
+        }
 
         return ResponseEntity.ok(
                 SingleResponse.success("Category retrieved successfully", response)

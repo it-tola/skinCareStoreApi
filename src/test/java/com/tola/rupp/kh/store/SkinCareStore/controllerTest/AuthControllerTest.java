@@ -4,10 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.Role;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.UserStatus;
 import com.tola.rupp.kh.store.SkinCareStore.controller.AuthController;
+import com.tola.rupp.kh.store.SkinCareStore.dto.EncryptedPayloadDto;
 import com.tola.rupp.kh.store.SkinCareStore.dto.auth.*;
 import com.tola.rupp.kh.store.SkinCareStore.dto.request.GoogleLoginRequest;
+import com.tola.rupp.kh.store.SkinCareStore.security.session.RedisAdminSessionService;
 import com.tola.rupp.kh.store.SkinCareStore.service.AuthService;
 import com.tola.rupp.kh.store.SkinCareStore.service.PayloadDecryptionService;
+import com.tola.rupp.kh.store.SkinCareStore.util.EncryptedPayloadHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,11 +54,17 @@ class AuthControllerTest {
     @Mock
     private PayloadDecryptionService payloadDecryptionService;
 
-    @InjectMocks
+    @Mock
+    private RedisAdminSessionService redisAdminSessionService;
+
+    private EncryptedPayloadHelper encryptedPayloadHelper;
+
     private AuthController authController;
 
     @BeforeEach
     void setUp() {
+        encryptedPayloadHelper = new EncryptedPayloadHelper(payloadDecryptionService, objectMapper, null);
+        authController = new AuthController(authService, payloadDecryptionService, objectMapper, redisAdminSessionService, encryptedPayloadHelper);
         mockMvc = MockMvcBuilders
                 .standaloneSetup(authController)
                 .build();
@@ -86,7 +95,7 @@ class AuthControllerTest {
         request.setLastName("Doe");
         request.setGender("FEMALE");
 
-        when(authService.register(any(RegisterRequest.class)))
+        when(authService.register(any(RegisterRequest.class), any(), any()))
                 .thenReturn(sampleAuthResponse());
 
         mockMvc.perform(post("/auth/register")
@@ -98,7 +107,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.data.email")
                         .value("jane@example.com"));
 
-        verify(authService).register(any(RegisterRequest.class));
+        verify(authService).register(any(RegisterRequest.class), any(), any());
     }
 
     @Test
@@ -224,16 +233,19 @@ class AuthControllerTest {
         request.setPhoneNumber("+85512345678");
         request.setCode("123456");
 
-        doNothing().when(authService).verifyOtp(any(OtpVerifyRequest.class));
+        when(authService.verifyOtp(any(OtpVerifyRequest.class), any(), any()))
+                .thenReturn(sampleAuthResponse());
 
         mockMvc.perform(post("/auth/otp/verify")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message")
-                        .value("OTP verified successfully."));
+                        .value("OTP verified successfully."))
+                .andExpect(jsonPath("$.data.email")
+                        .value("jane@example.com"));
 
-        verify(authService).verifyOtp(any(OtpVerifyRequest.class));
+        verify(authService).verifyOtp(any(OtpVerifyRequest.class), any(), any());
     }
 
     @Test
@@ -255,5 +267,132 @@ class AuthControllerTest {
                         .value("jane@example.com"));
 
         verify(authService).loginGoogle(any(GoogleLoginRequest.class), any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /auth/mfa/verify - success")
+    void verifyMfa_returnsOk() throws Exception {
+        MfaVerifyRequest request = new MfaVerifyRequest("mfa-token-123", "123456", "MacBook Pro");
+        when(authService.verifyMfa(any(MfaVerifyRequest.class), any(), any(), any()))
+                .thenReturn(sampleAuthResponse());
+
+        mockMvc.perform(post("/auth/mfa/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("MFA verified successfully."))
+                .andExpect(jsonPath("$.data.email").value("jane@example.com"));
+
+        verify(authService).verifyMfa(any(MfaVerifyRequest.class), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /auth/refresh - success")
+    void refreshToken_returnsOk() throws Exception {
+        RefreshTokenRequest request = new RefreshTokenRequest("valid-refresh-token");
+        AuthResponse response = sampleAuthResponse();
+        response.setAccessToken("new-access-token");
+        response.setRefreshToken("new-refresh-token");
+
+        when(authService.refreshToken(any(RefreshTokenRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Token refreshed successfully."))
+                .andExpect(jsonPath("$.data.accessToken").value("new-access-token"));
+
+        verify(authService).refreshToken(any(RefreshTokenRequest.class));
+    }
+
+    @Test
+    @DisplayName("POST /auth/re-authenticate - success")
+    void reAuthenticate_returnsOk() throws Exception {
+        ReAuthRequest request = new ReAuthRequest("Password123!");
+
+        mockMvc.perform(post("/auth/re-authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Re-authentication successful. Sensitive operations authorized for 5 minutes."));
+
+        verify(authService).reAuthenticate(any(ReAuthRequest.class), any());
+    }
+
+    @Test
+    @DisplayName("POST /auth/change-password - success")
+    void changePassword_returnsOk() throws Exception {
+        ChangePasswordRequest request = new ChangePasswordRequest("Old123!", "New123!", "New123!");
+
+        mockMvc.perform(post("/auth/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Password changed successfully."));
+
+        verify(authService).changePassword(any(ChangePasswordRequest.class), any());
+    }
+
+    @Test
+    @DisplayName("POST /auth/login - with encrypted payload successfully decrypts and logs in")
+    void login_withEncryptedPayload_success() throws Exception {
+        EncryptedPayloadDto payloadDto = new EncryptedPayloadDto();
+        payloadDto.setKey("base64-aes-key");
+        payloadDto.setIv("base64-iv");
+        payloadDto.setData("base64-ciphertext");
+
+        EncryptedRequestDto encryptedRequest = new EncryptedRequestDto();
+        encryptedRequest.setPayload(payloadDto);
+
+        byte[] fakeAesKey = new byte[32];
+        when(payloadDecryptionService.extractAesKey(any())).thenReturn(fakeAesKey);
+        when(payloadDecryptionService.decryptWithKey(any(), eq(fakeAesKey)))
+                .thenReturn("{\"phoneNumber\":\"+85512345678\",\"password\":\"Password123!\"}");
+
+        when(authService.login(any(LoginRequest.class), any(), any(), any()))
+                .thenReturn(sampleAuthResponse());
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(encryptedRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Login Successfully"))
+                .andExpect(jsonPath("$.data.phoneNumber").value("+85512345678"));
+
+        verify(payloadDecryptionService).extractAesKey(any());
+        verify(payloadDecryptionService).decryptWithKey(any(), eq(fakeAesKey));
+        verify(authService).login(any(LoginRequest.class), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /auth/register - with encrypted payload successfully decrypts and registers")
+    void register_withEncryptedPayload_success() throws Exception {
+        EncryptedPayloadDto payloadDto = new EncryptedPayloadDto();
+        payloadDto.setKey("base64-aes-key");
+        payloadDto.setIv("base64-iv");
+        payloadDto.setData("base64-ciphertext");
+
+        EncryptedRequestDto encryptedRequest = new EncryptedRequestDto();
+        encryptedRequest.setPayload(payloadDto);
+
+        byte[] fakeAesKey = new byte[32];
+        when(payloadDecryptionService.extractAesKey(any())).thenReturn(fakeAesKey);
+        when(payloadDecryptionService.decryptWithKey(any(), eq(fakeAesKey)))
+                .thenReturn("{\"email\":\"jane@example.com\",\"phoneNumber\":\"+85512345678\",\"password\":\"Password123!\",\"firstName\":\"Jane\",\"lastName\":\"Doe\"}");
+
+        when(authService.register(any(RegisterRequest.class), any(), any()))
+                .thenReturn(sampleAuthResponse());
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(encryptedRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Registered successfully. Verify OTP before login."))
+                .andExpect(jsonPath("$.data.email").value("jane@example.com"));
+
+        verify(payloadDecryptionService).extractAesKey(any());
+        verify(payloadDecryptionService).decryptWithKey(any(), eq(fakeAesKey));
+        verify(authService).register(any(RegisterRequest.class), any(), any());
     }
 }

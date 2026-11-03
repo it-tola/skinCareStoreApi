@@ -23,34 +23,43 @@ public class TwilioOtpService {
     private final TwilioProperties twilioProperties;
 
     public String sendOtp(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            return null;
+        }
+        String cleanPhone = phoneNumber.trim();
         if (twilioProperties.isMockMode() || isTwilioNotConfigured()) {
             String mockOtp = String.valueOf((int)(Math.random() * 900000) + 100000);
-            mockOtpStorage.put(phoneNumber, mockOtp);
+            mockOtpStorage.put(cleanPhone, mockOtp);
             log.warn("TWILIO IS RUNNING IN MOCK MODE");
-            log.warn("Verification code [{}] sent to phone number: {}", mockOtp, phoneNumber);
+            log.warn("Verification code [{}] sent to phone number: {}", mockOtp, cleanPhone);
             return mockOtp;
         }
         initTwilio();
         Verification.creator(
                 twilioProperties.getVerifyServiceSid(),
-                phoneNumber,
+                cleanPhone,
                 twilioProperties.getChannel()
         ).create();
         return null;
     }
 
     public boolean verifyOtp(String phoneNumber, String code) {
+        if (phoneNumber == null || code == null) {
+            return false;
+        }
+        String cleanPhone = phoneNumber.trim();
+        String cleanCode = code.trim();
         if (twilioProperties.isMockMode() || isTwilioNotConfigured()) {
-            String cachedOtp = mockOtpStorage.getOrDefault(phoneNumber, "123456");
-            boolean isValid = code.equals(cachedOtp) || "123456".equals(code);
-            log.warn("TWILIO IS RUNNING IN MOCK MODE - Verifying code [{}] for: {}. Result: {}", code, phoneNumber, isValid);
+            String cachedOtp = mockOtpStorage.getOrDefault(cleanPhone, "123456");
+            boolean isValid = cleanCode.equals(cachedOtp) || "123456".equals(cleanCode);
+            log.warn("TWILIO IS RUNNING IN MOCK MODE - Verifying code [{}] for: {}. Result: {}", cleanCode, cleanPhone, isValid);
             log.warn("=================================================================");
             return isValid;
         }
         initTwilio();
         VerificationCheck verificationCheck = VerificationCheck.creator(twilioProperties.getVerifyServiceSid())
-                .setTo(phoneNumber)
-                .setCode(code)
+                .setTo(cleanPhone)
+                .setCode(cleanCode)
                 .create();
         return APPROVED_STATUS.equalsIgnoreCase(verificationCheck.getStatus());
     }

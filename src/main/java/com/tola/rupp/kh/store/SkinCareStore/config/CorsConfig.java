@@ -48,7 +48,9 @@ public class CorsConfig implements WebMvcConfigurer {
                     "Access-Control-Request-Method",
                     "Access-Control-Request-Headers",
                     "X-XSRF-TOKEN",
-                    "X-CSRF-TOKEN"
+                    "X-CSRF-TOKEN",
+                    "X-Device-Name",
+                    "Device-Name"
             ));
         } else {
             config.setAllowedHeaders(headers);

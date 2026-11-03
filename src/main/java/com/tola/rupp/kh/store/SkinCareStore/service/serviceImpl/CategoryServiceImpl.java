@@ -144,10 +144,8 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional(readOnly = true)
     public List<CategoryDto> findByActive(Boolean active) {
         List<Category> categories = categoryRepository.findByIsActive(active);
-        if (categories.isEmpty()) {
-            throw new ResourceNotFoundException(
-                    "No categories found with status: " + active
-            );
+        if (categories == null || categories.isEmpty()) {
+            return List.of();
         }
         return categories
                 .stream()

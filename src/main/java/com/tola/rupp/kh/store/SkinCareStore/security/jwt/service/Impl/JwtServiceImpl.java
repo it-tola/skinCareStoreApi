@@ -45,9 +45,13 @@ public class JwtServiceImpl implements JwtService {
 
     @Override
     public boolean isValid(String token, UserDetails userDetails) {
-        String username = extractUsername(token);
-        return username.equals(userDetails.getUsername())
-                && !isExpired(token);
+        try {
+            String username = extractUsername(token);
+            return username.equals(userDetails.getUsername())
+                    && !isExpired(token);
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private String generateToken(User user, Long expiration) {

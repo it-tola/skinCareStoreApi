@@ -9,7 +9,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 
 public interface AuthService {
-    AuthResponse register(RegisterRequest registerRequest);
+    AuthResponse register(RegisterRequest registerRequest, String ip, String deviceName);
+
+    default AuthResponse register(RegisterRequest registerRequest) {
+        return register(registerRequest, null, null);
+    }
 
     AuthResponse login(LoginRequest loginRequest, String ip, HttpServletRequest request, HttpServletResponse response);
 
@@ -21,7 +25,11 @@ public interface AuthService {
 
     String sendOtp(OtpRequest otpRequest);
 
-    void verifyOtp(OtpVerifyRequest otpVerifyRequest);
+    AuthResponse verifyOtp(OtpVerifyRequest otpVerifyRequest, String ip, String deviceName);
+
+    default void verifyOtp(OtpVerifyRequest otpVerifyRequest) {
+        verifyOtp(otpVerifyRequest, null, null);
+    }
 
     AuthResponse loginGoogle(GoogleLoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse);
 
@@ -33,7 +41,25 @@ public interface AuthService {
 
     void sendEmailOtp(EmailOtpRequest request);
 
-    void verifyEmailOtp(EmailOtpVerifyRequest request);
+    AuthResponse verifyEmailOtp(EmailOtpVerifyRequest request, String ip, String deviceName);
+
+    default void verifyEmailOtp(EmailOtpVerifyRequest request) {
+        verifyEmailOtp(request, null, null);
+    }
 
     AuthResponse findByEmail(EmailOtpRequest emailOtpRequest);
+
+    AuthResponse verifyMfa(MfaVerifyRequest request, String ip, HttpServletRequest httpRequest, HttpServletResponse httpResponse);
+
+    default AuthResponse verifyMfa(MfaVerifyRequest request, String ip) {
+        return verifyMfa(request, ip, null, null);
+    }
+
+    AuthResponse refreshToken(RefreshTokenRequest request);
+
+    void reAuthenticate(ReAuthRequest request, Authentication authentication);
+
+    void changePassword(ChangePasswordRequest request, Authentication authentication);
+
+    void changeEmail(ChangeEmailRequest request, Authentication authentication);
 }

@@ -67,6 +67,24 @@ public class GlobalException {
                 ));
     }
 
+    // 400 - ConstraintViolationException
+    @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse<Map<String, String>>> handleConstraintViolation(jakarta.validation.ConstraintViolationException ex) {
+        Map<String, String> fieldErrors = ex.getConstraintViolations().stream()
+                .collect(Collectors.toMap(
+                        v -> v.getPropertyPath().toString(),
+                        v -> v.getMessage() != null ? v.getMessage() : "Invalid value",
+                        (existing, _) -> existing
+                ));
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.error(
+                        HttpStatus.BAD_REQUEST,
+                        "Validation failed",
+                        fieldErrors
+                ));
+    }
+
     // 400 - Invalid PathVariable / RequestParam type
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {

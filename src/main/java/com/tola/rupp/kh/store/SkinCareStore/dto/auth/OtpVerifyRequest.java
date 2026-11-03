@@ -10,4 +10,6 @@ public class OtpVerifyRequest {
 
     @NotBlank
     private String code;
+
+    private String deviceName;
 }

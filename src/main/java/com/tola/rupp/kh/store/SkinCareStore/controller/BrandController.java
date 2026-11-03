@@ -8,6 +8,7 @@ import com.tola.rupp.kh.store.SkinCareStore.dto.BrandDto;
 import com.tola.rupp.kh.store.SkinCareStore.service.BrandService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,9 +34,9 @@ public class BrandController {
                          ,response));
     }
 
-    @EncryptResponse
     @GetMapping
-    public ResponseEntity<SingleResponse<List<BrandDto>>> retrieved(@RequestParam Boolean status){
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<SingleResponse<List<BrandDto>>> retrieved(@RequestParam(required = false) Boolean status){
         List<Brand> brands = brandService.findAll(status);
         List<BrandDto> list = brands.stream()
                 .map(BrandMapper.INSTANCE::toResponse)

@@ -43,7 +43,7 @@ public class ProductController {
     private final CloudinaryService cloudinaryService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SALE')")
+    @PreAuthorize("hasAnyRole('ADMIN','SALE')")
     public ResponseEntity<SingleResponse<ProductDto>> create(@ModelAttribute @Validated ProductDto productDto,
                                                              @RequestParam("image") MultipartFile image){
         String uploadImage = cloudinaryService.uploadImage(image);
@@ -66,7 +66,7 @@ public class ProductController {
     }
 
     @PatchMapping("/setSalePrice/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SingleResponse<ProductDto>> setSalePrice(@PathVariable UUID id, @RequestBody @Validated ProductDto salePrice){
         Product request = ProductMapper.INSTANCE.toRequest(salePrice);
          request = productService.setSalePrice(id, request);

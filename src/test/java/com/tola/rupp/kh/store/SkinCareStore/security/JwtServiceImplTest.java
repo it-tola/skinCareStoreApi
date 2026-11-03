@@ -48,7 +48,6 @@ class JwtServiceImplTest {
     @Test
     void generateAccessToken_producesNonNullNonEmptyToken() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
-        when(user.getEmail()).thenReturn("jane@example.com");
 
         String token = jwtService.generateAccessToken(user);
 
@@ -59,7 +58,6 @@ class JwtServiceImplTest {
     @Test
     void extractUsername_prefersPhoneNumberOverEmail_whenBothPresent() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
-        when(user.getEmail()).thenReturn("jane@example.com");
 
         String token = jwtService.generateAccessToken(user);
 
@@ -79,7 +77,6 @@ class JwtServiceImplTest {
     @Test
     void isValid_returnsTrue_forMatchingUsernameAndUnexpiredToken() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
-        when(user.getEmail()).thenReturn("jane@example.com");
         when(userDetails.getUsername()).thenReturn("0123456789");
 
         String token = jwtService.generateAccessToken(user);
@@ -90,7 +87,6 @@ class JwtServiceImplTest {
     @Test
     void isValid_returnsFalse_whenUsernameDoesNotMatch() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
-        when(user.getEmail()).thenReturn("jane@example.com");
         when(userDetails.getUsername()).thenReturn("someone-else");
 
         String token = jwtService.generateAccessToken(user);
@@ -101,8 +97,6 @@ class JwtServiceImplTest {
     @Test
     void isValid_returnsFalse_whenTokenIsExpired() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
-        when(user.getEmail()).thenReturn("jane@example.com");
-        when(userDetails.getUsername()).thenReturn("0123456789");
 
         // Set negative expiration and re-initialize service instance if values were copied at creation
         jwtProperties.setAccessExpiration(-1000L);
@@ -116,7 +110,6 @@ class JwtServiceImplTest {
     @Test
     void generateRefreshToken_usesRefreshExpiration_andIsIndependentOfAccessToken() {
         when(user.getPhoneNumber()).thenReturn("0123456789");
-        when(user.getEmail()).thenReturn("jane@example.com");
 
         String accessToken = jwtService.generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);

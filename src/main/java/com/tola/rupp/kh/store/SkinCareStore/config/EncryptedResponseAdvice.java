@@ -2,28 +2,41 @@ package com.tola.rupp.kh.store.SkinCareStore.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.EncryptResponse;
-import com.tola.rupp.kh.store.SkinCareStore.util.EncryptionUtil;
+import com.tola.rupp.kh.store.SkinCareStore.dto.EncryptedResponseDto;
+import com.tola.rupp.kh.store.SkinCareStore.service.PayloadDecryptionService;
+import com.tola.rupp.kh.store.SkinCareStore.util.EncryptedPayloadHelper;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 @ControllerAdvice
 @RequiredArgsConstructor
+@Slf4j
 public class EncryptedResponseAdvice implements ResponseBodyAdvice<Object> {
 
     private final ObjectMapper objectMapper;
-    private final EncryptionUtil encryptionUtil;
+    private final PayloadDecryptionService payloadDecryptionService;
 
     @Override
-    public boolean supports(MethodParameter returnType, @NonNull Class<? extends HttpMessageConverter<?>> converterType) {
-        // Only trigger encryption if the controller method is annotated with @EncryptResponse
-        return returnType.hasMethodAnnotation(EncryptResponse.class);
+    public boolean supports(@NonNull MethodParameter returnType, @NonNull Class<? extends HttpMessageConverter<?>> converterType) {
+        if (returnType.getMethod() == null) {
+            return false;
+        }
+        String className = returnType.getMethod().getDeclaringClass().getName();
+        // Do not intercept SecurityController (public key), Swagger, or OpenAPI docs
+        if (className.contains("SecurityController") || className.contains("springdoc") || className.contains("OpenApi")) {
+            return false;
+        }
+        return true;
     }
 
     @Override
@@ -34,20 +47,42 @@ public class EncryptedResponseAdvice implements ResponseBodyAdvice<Object> {
                                   @NonNull ServerHttpRequest request,
                                   @NonNull ServerHttpResponse response) {
 
-        if (body == null) {
-            return null;
+        if (body == null || body instanceof EncryptedResponseDto) {
+            return body;
+        }
+
+        HttpServletRequest servletRequest = null;
+        if (request instanceof ServletServerHttpRequest servletServerHttpRequest) {
+            servletRequest = servletServerHttpRequest.getServletRequest();
+        }
+
+        boolean hasAnnotation = returnType.hasMethodAnnotation(EncryptResponse.class)
+                || (returnType.getMethod() != null && returnType.getMethod().getDeclaringClass().isAnnotationPresent(EncryptResponse.class));
+
+        boolean hasHeader = "true".equalsIgnoreCase(request.getHeaders().getFirst("X-Encrypt-Response"));
+
+        boolean requestWasEncrypted = servletRequest != null
+                && Boolean.TRUE.equals(servletRequest.getAttribute(EncryptedPayloadHelper.REQUEST_WAS_ENCRYPTED_ATTR));
+
+        // Only encrypt response if requested by client or annotated
+        if (!hasAnnotation && !hasHeader && !requestWasEncrypted) {
+            return body;
         }
 
         try {
             String jsonResponse = objectMapper.writeValueAsString(body);
+            byte[] clientAesKey = servletRequest != null
+                    ? (byte[]) servletRequest.getAttribute(EncryptedPayloadHelper.CLIENT_AES_KEY_ATTR)
+                    : null;
 
-            // 2. Encrypt the JSON string using AES to generate a Base64 encrypted string
-            // 3. Set content type to text/plain or application/json depending on how you want to read it.
-            // Returning a plain String safely avoids Jackson trying to re-serialize an already encrypted string.
-            return encryptionUtil.encrypt(jsonResponse);
-
+            if (clientAesKey != null) {
+                return payloadDecryptionService.encryptWithKey(jsonResponse, clientAesKey);
+            } else {
+                return payloadDecryptionService.encryptWithDefaultKey(jsonResponse);
+            }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to encrypt response body: " + e.getMessage(), e);
+            log.error("Failed to encrypt response body: {}", e.getMessage(), e);
+            throw new RuntimeException("Error encrypting response payload: " + e.getMessage(), e);
         }
     }
 }
