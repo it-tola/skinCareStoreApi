@@ -157,16 +157,22 @@ public class ProductController {
     }
 
 //    upload images
-    @PostMapping(value = "/{productId}/uploadImage", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(
+            value = "/{productId}/uploadImage",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    @PreAuthorize("hasAnyRole('ADMIN', 'SALE')")
     public ResponseEntity<SingleResponse<List<UploadProductImageDto>>> uploadImage(
             @PathVariable UUID productId,
             @RequestParam("files") List<MultipartFile> files) throws IllegalAccessException {
-        List<UploadProductImageDto> result = productService.createProductImage(productId, files);
+
+        List<UploadProductImageDto> result =
+                productService.createProductImage(productId, files);
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(SingleResponse.success("upload image successfully", result));
+                .body(SingleResponse.success("Upload images successfully", result));
     }
-
 
     /**
      * GET /api/products/filter?hasImage=true&categoryId=...&brandId=...&colourId=...&page=0&size=20

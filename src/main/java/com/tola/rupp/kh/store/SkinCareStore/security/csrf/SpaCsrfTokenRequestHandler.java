@@ -1,7 +1,9 @@
 package com.tola.rupp.kh.store.SkinCareStore.security.csrf;
 
+import jakarta.annotation.Nonnull;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.lang.NonNull;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
@@ -21,7 +23,7 @@ public final class SpaCsrfTokenRequestHandler implements CsrfTokenRequestHandler
     private final CsrfTokenRequestHandler xor = new XorCsrfTokenRequestAttributeHandler();
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response, Supplier<CsrfToken> csrfToken) {
+    public void handle(@Nonnull HttpServletRequest request, @Nonnull HttpServletResponse response, @Nonnull Supplier<CsrfToken> csrfToken) {
         this.xor.handle(request, response, csrfToken);
     }
 

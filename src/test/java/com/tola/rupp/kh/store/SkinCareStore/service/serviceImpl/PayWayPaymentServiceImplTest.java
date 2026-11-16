@@ -2,7 +2,6 @@ package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Repository.OrderItemDetailRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.OrderRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.PayMentMethodRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.PaymentRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
@@ -50,8 +49,6 @@ class PayWayPaymentServiceImplTest {
     private PaymentRepository paymentRepository;
     @Mock
     private OrderRepository orderRepository;
-    @Mock
-    private PayMentMethodRepository payMentMethodRepository;
     @Mock
     private ProductRepository productRepository;
     @Mock

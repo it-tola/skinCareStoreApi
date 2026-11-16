@@ -1,4 +1,5 @@
 package com.tola.rupp.kh.store.SkinCareStore.common.entity;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentMethod;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -25,8 +26,8 @@ public class Payment extends BaseEntity {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "payment_method_id")
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", length = 30)
     private PaymentMethod paymentMethod;
 
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)

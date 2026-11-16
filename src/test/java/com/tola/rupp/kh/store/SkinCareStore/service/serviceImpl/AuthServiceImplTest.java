@@ -140,7 +140,8 @@ class AuthServiceImplTest {
         assertThat(response.getAccessToken()).isNull();
         assertThat(response.getRefreshToken()).isNull();
 
-        verify(twilioOtpService).sendOtp("+85512345678");
+        verify(emailOtpService).sendOtp("jane@example.com");
+        verifyNoInteractions(twilioOtpService);
         verify(userRepository).save(any(User.class));
     }
 
@@ -240,18 +241,18 @@ class AuthServiceImplTest {
     // ---------- sendOtp ----------
 
     @Test
-    @DisplayName("sendOtp: delegates to TwilioOtpService for existing user")
+    @DisplayName("sendOtp: delegates to EmailOtpService when user has email")
     void sendOtp_success() {
         OtpRequest otpRequest = new OtpRequest();
         otpRequest.setPhoneNumber("+85512345678");
 
         when(userRepository.findByPhoneNumber("+85512345678")).thenReturn(Optional.of(user));
-        when(twilioOtpService.sendOtp("+85512345678")).thenReturn("SENT");
 
         String result = authService.sendOtp(otpRequest);
 
-        assertThat(result).isEqualTo("SENT");
-        verify(twilioOtpService).sendOtp("+85512345678");
+        assertThat(result).contains("OTP sent to email");
+        verify(emailOtpService).sendOtp("jane@example.com");
+        verifyNoInteractions(twilioOtpService);
     }
 
     @Test
@@ -279,7 +280,7 @@ class AuthServiceImplTest {
         user.setStatus(UserStatus.PENDING);
 
         when(userRepository.findByPhoneNumber("+85512345678")).thenReturn(Optional.of(user));
-        when(twilioOtpService.verifyOtp("+85512345678", "123456")).thenReturn(true);
+        when(emailOtpService.verifyOtp("jane@example.com", "123456")).thenReturn(true);
         when(userRepository.save(user)).thenReturn(user);
 
         authService.verifyOtp(request);
@@ -296,6 +297,7 @@ class AuthServiceImplTest {
         request.setCode("000000");
 
         when(userRepository.findByPhoneNumber("+85512345678")).thenReturn(Optional.of(user));
+        when(emailOtpService.verifyOtp("jane@example.com", "000000")).thenReturn(false);
         when(twilioOtpService.verifyOtp("+85512345678", "000000")).thenReturn(false);
 
         assertThatThrownBy(() -> authService.verifyOtp(request))

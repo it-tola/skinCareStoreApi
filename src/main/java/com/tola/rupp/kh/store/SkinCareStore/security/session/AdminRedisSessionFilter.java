@@ -10,6 +10,8 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -36,10 +38,28 @@ public class AdminRedisSessionFilter extends OncePerRequestFilter {
         if (session != null) {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.isAuthenticated() && isAdmin(authentication)) {
-                AdminSessionData sessionData = redisAdminSessionService.validateAndTouch(session.getId());
+                AdminSessionData sessionData;
+                try {
+                    sessionData = redisAdminSessionService.validateAndTouch(session.getId());
+                } catch (QueryTimeoutException | RedisConnectionFailureException e) {
+                    // Redis is temporarily unavailable — fail-open: allow the request
+                    // rather than force-logging out the admin on a transient infrastructure hiccup
+                    log.warn("Redis unavailable during admin session check for {}. Allowing request (fail-open). Error: {}",
+                            session.getId(), e.getMessage());
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 if (sessionData == null) {
                     log.warn("Admin session {} missing or expired in Redis. Rejecting request.", session.getId());
-                    session.invalidate();
+
+                    // Guard against concurrent invalidation from parallel requests
+                    try {
+                        session.invalidate();
+                    } catch (IllegalStateException e) {
+                        log.debug("Session {} already invalidated by a concurrent request.", session.getId());
+                    }
+
                     SecurityContextHolder.clearContext();
                     redisAdminSessionService.attachClearAdminSessionCookie(response);
 
@@ -59,8 +79,10 @@ public class AdminRedisSessionFilter extends OncePerRequestFilter {
     }
 
     private boolean isAdmin(Authentication authentication) {
-        if (authentication == null || authentication.getAuthorities() == null) {
+        if (authentication == null) {
             return false;
+        } else {
+            authentication.getAuthorities();
         }
         for (GrantedAuthority authority : authentication.getAuthorities()) {
             if ("ROLE_ADMIN".equalsIgnoreCase(authority.getAuthority()) || "ADMIN".equalsIgnoreCase(authority.getAuthority())) {

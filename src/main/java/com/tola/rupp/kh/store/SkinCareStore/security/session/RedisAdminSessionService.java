@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -41,7 +43,7 @@ public class RedisAdminSessionService {
     /**
      * Stores admin session in Redis with idle and absolute timeouts.
      */
-    public AdminSessionData createSession(String sessionId, User user, boolean rememberMe, String ip, String deviceName) {
+    public void createSession(String sessionId, User user, boolean rememberMe, String ip, String deviceName) {
         Instant now = Instant.now();
         Instant expiresAt = rememberMe ? now.plus(REMEMBER_ME_ABSOLUTE_TIMEOUT) : now.plus(IDLE_TIMEOUT);
 
@@ -69,11 +71,13 @@ public class RedisAdminSessionService {
         }
 
         log.info("Admin session created in Redis for user {}: sessionId={}, rememberMe={}", user.getUsername(), sessionId, rememberMe);
-        return sessionData;
     }
 
     /**
      * Validates session against Redis, enforces idle & absolute timeouts, and touches lastAccessedAt.
+     *
+     * @throws QueryTimeoutException if Redis command times out (transient infrastructure error)
+     * @throws RedisConnectionFailureException if Redis is unreachable
      */
     public AdminSessionData validateAndTouch(String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
@@ -81,7 +85,16 @@ public class RedisAdminSessionService {
         }
 
         String key = SESSION_PREFIX + sessionId;
-        String json = redisTemplate.opsForValue().get(key);
+        String json;
+        try {
+            json = redisTemplate.opsForValue().get(key);
+        } catch (QueryTimeoutException | RedisConnectionFailureException e) {
+            // Rethrow infrastructure errors so the filter can handle them gracefully
+            // (fail-open instead of force-logout)
+            log.warn("Redis unavailable while validating admin session {}: {}", sessionId, e.getMessage());
+            throw e;
+        }
+
         if (json == null) {
             return null;
         }
@@ -114,6 +127,10 @@ public class RedisAdminSessionService {
             saveSessionData(sessionId, sessionData, nextTtl);
 
             return sessionData;
+        } catch (QueryTimeoutException | RedisConnectionFailureException e) {
+            // Rethrow infrastructure errors (e.g. timeout during saveSessionData)
+            log.warn("Redis unavailable while touching admin session {}: {}", sessionId, e.getMessage());
+            throw e;
         } catch (Exception e) {
             log.error("Failed to parse admin session data for sessionId {}: {}", sessionId, e.getMessage());
             return null;
@@ -122,24 +139,29 @@ public class RedisAdminSessionService {
 
     /**
      * Invalidates a single admin session in Redis.
+     * Swallows Redis infrastructure errors to avoid cascading failures.
      */
     public void invalidate(String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
             return;
         }
         String key = SESSION_PREFIX + sessionId;
-        String json = redisTemplate.opsForValue().get(key);
-        if (json != null) {
-            try {
-                AdminSessionData sessionData = objectMapper.readValue(json, AdminSessionData.class);
-                if (sessionData.getUserId() != null) {
-                    redisTemplate.opsForSet().remove(USER_SESSIONS_PREFIX + sessionData.getUserId(), sessionId);
+        try {
+            String json = redisTemplate.opsForValue().get(key);
+            if (json != null) {
+                try {
+                    AdminSessionData sessionData = objectMapper.readValue(json, AdminSessionData.class);
+                    if (sessionData.getUserId() != null) {
+                        redisTemplate.opsForSet().remove(USER_SESSIONS_PREFIX + sessionData.getUserId(), sessionId);
+                    }
+                } catch (Exception ignored) {
                 }
-            } catch (Exception ignored) {
             }
+            redisTemplate.delete(key);
+            log.info("Admin session {} invalidated in Redis", sessionId);
+        } catch (QueryTimeoutException | RedisConnectionFailureException e) {
+            log.warn("Redis unavailable while invalidating admin session {}: {}", sessionId, e.getMessage());
         }
-        redisTemplate.delete(key);
-        log.info("Admin session {} invalidated in Redis", sessionId);
     }
 
     /**

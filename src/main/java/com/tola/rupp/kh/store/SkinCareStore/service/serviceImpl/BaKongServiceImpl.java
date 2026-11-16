@@ -4,6 +4,7 @@ import com.tola.rupp.kh.store.SkinCareStore.Repository.*;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.*;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentMethod;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.BaKongConfig;
 import com.tola.rupp.kh.store.SkinCareStore.dto.BaKongDto;
@@ -40,7 +41,6 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
 
     private final RestTemplate restTemplate = new RestTemplate();
     private final BaKongConfig config;
-    private final PayMentMethodRepository payMentMethodRepository;
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -63,9 +63,10 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
 
             Order order = orderRepository.findById(dto.orderId())
                     .orElseThrow(() -> new RuntimeException("Order not found"));
-            PaymentMethod method = payMentMethodRepository
-                    .findByPaymentMethod(dto.payMethod())
-                    .orElseThrow(() -> new RuntimeException("Payment method not found"));
+            PaymentMethod method = PaymentMethod.fromString(dto.payMethod());
+            if (method == null) {
+                method = PaymentMethod.BAKONG;
+            }
 
             Payment payment = paymentRepository.findByOrder(order).orElse(null);
 
@@ -106,7 +107,7 @@ public class BaKongServiceImpl extends BaKongConfig implements BaKongService {
                     "md5", response.getData().getMd5(),
                     "amount", dto.amount(),
                     "transactionId", dto.transactionId(),
-                    "paymentMethod", method.getPaymentMethod()
+                    "paymentMethod", method.name()
             );
         } catch (Exception e) {
             // Swallowing the exception would let the transaction commit partial work

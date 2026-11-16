@@ -22,8 +22,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             "user",
             "orderItemDetails",
             "orderItemDetails.product",
-            "payment",
-            "payment.paymentMethod"
+            "payment"
     })
     List<Order> findAllByOrderByCreatedAtDesc();
 
@@ -31,8 +30,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             "user",
             "orderItemDetails",
             "orderItemDetails.product",
-            "payment",
-            "payment.paymentMethod"
+            "payment"
     })
     List<Order> findByUser_IdOrderByCreatedAtDesc(UUID userId);
 

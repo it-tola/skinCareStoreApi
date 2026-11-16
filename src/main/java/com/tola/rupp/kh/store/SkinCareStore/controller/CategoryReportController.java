@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("category-percentage")
+@RequestMapping("/category-percentage")
 @RequiredArgsConstructor
 public class CategoryReportController {
     private final CategoryReportService categoryReportService;
@@ -22,6 +22,6 @@ public class CategoryReportController {
         List<CategorySalesReport> categoryPercentage = categoryReportService.getCategoryPercentage();
         return ResponseEntity
                 .ok(SingleResponse
-                        .success("analysis successfully",categoryPercentage));
+                        .success("Category percentage retrieved successfully", categoryPercentage));
     }
 }

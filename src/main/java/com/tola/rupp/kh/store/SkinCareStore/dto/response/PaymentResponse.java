@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.dto.response;
 
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentMethod;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,5 +15,5 @@ public record PaymentResponse(
         String bakongMd5,
         String currency,
         LocalDateTime paidDate,
-        UUID paymentMethodId
+        PaymentMethod paymentMethod
 ) {}

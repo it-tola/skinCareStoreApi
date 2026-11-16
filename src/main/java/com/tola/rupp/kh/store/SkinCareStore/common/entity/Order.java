@@ -46,6 +46,6 @@ public class Order extends BaseEntity {
     @Builder.Default
     private List<OrderItemDetail> orderItemDetails = new ArrayList<>();
 
-    @OneToOne(mappedBy = "order", fetch = FetchType.LAZY)
+    @OneToOne(mappedBy = "order")
     private Payment payment;
 }

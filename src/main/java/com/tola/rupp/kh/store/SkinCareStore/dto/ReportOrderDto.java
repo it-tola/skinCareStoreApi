@@ -1,5 +1,6 @@
 package com.tola.rupp.kh.store.SkinCareStore.dto;
 
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentMethod;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -26,7 +27,7 @@ public class ReportOrderDto {
 
     private String paymentStatus;
 
-    private UUID paymentMethodId;
+    private PaymentMethod paymentMethod;
     private String paymentMethodName;
 
     private UUID userId;

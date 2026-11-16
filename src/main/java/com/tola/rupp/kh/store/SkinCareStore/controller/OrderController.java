@@ -34,17 +34,9 @@ public class OrderController {
         return ResponseEntity.ok(SingleResponse.success("Order Product Successfully",null));
     }
     @GetMapping("/report")
-    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<SingleResponse<List<ReportOrderDto>>> getOrderReport(){
         List<ReportOrderDto> reports = orderService.getOrderReport();
-
-        return ResponseEntity.ok(
-                SingleResponse.<List<ReportOrderDto>>builder()
-                        .success(true)
-                        .message("Order report retrieved successfully.")
-                        .data(reports)
-                        .build()
-        );
+        return ResponseEntity.ok(SingleResponse.success("Order report retrieved successfully.", reports));
     }
 
     @PutMapping("update-order-status/{id}")
@@ -60,14 +52,7 @@ public class OrderController {
     @GetMapping("/report/{userId}")
     public ResponseEntity<SingleResponse<List<ReportOrderDto>>> getOrderReport(@PathVariable UUID userId){
         List<ReportOrderDto> reports = orderService.findByUserOrderReport(userId);
-
-        return ResponseEntity.ok(
-                SingleResponse.<List<ReportOrderDto>>builder()
-                        .success(true)
-                        .message("Order report retrieved successfully.")
-                        .data(reports)
-                        .build()
-        );
+        return ResponseEntity.ok(SingleResponse.success("Order report retrieved successfully.", reports));
     }
 
     @GetMapping("/{orderId}")

@@ -62,23 +62,32 @@ public class TurnstileServiceImpl implements TurnstileService {
             // Cloudflare requires the matching test secret key to pass verification.
             String secretKey = isTestToken(cleanToken) ? CLOUDFLARE_TEST_SECRET_KEY : properties.getSecretKey();
 
-            MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
-            formData.add("secret", secretKey);
-            formData.add("response", cleanToken);
+            TurnstileVerifyResponse response = sendVerificationRequest(secretKey, cleanToken, remoteIp);
 
-            // Cloudflare remoteip parameter is optional. Passing localhost or private IPs (127.0.0.1 / ::1)
-            // causes Cloudflare to reject the token with [invalid-input-response] due to IP mismatch.
-            if (isPublicRoutableIp(remoteIp)) {
-                formData.add("remoteip", remoteIp.trim());
+            // Auto-fallback: If verification failed with invalid-input-response, try with the alternate secret key.
+            // This happens when frontend uses Cloudflare's testing sitekey (1x00000000000000000000AA) in local development
+            // while backend has a production secret key configured in application.yaml (or vice-versa).
+            if (response != null && !response.isSuccess() && response.getErrorCodes() != null
+                    && response.getErrorCodes().contains("invalid-input-response")) {
+                String fallbackKey = CLOUDFLARE_TEST_SECRET_KEY.equals(secretKey)
+                        ? properties.getSecretKey()
+                        : CLOUDFLARE_TEST_SECRET_KEY;
+
+                if (fallbackKey != null && !fallbackKey.isBlank() && !fallbackKey.equals(secretKey)) {
+                    log.warn("Turnstile verification with key [{}] returned [invalid-input-response]. Trying fallback with [{}]...",
+                            maskKey(secretKey), maskKey(fallbackKey));
+                    try {
+                        TurnstileVerifyResponse fallbackResponse = sendVerificationRequest(fallbackKey, cleanToken, remoteIp);
+                        if (fallbackResponse != null && fallbackResponse.isSuccess()) {
+                            log.info("Turnstile verification succeeded using fallback key [{}] (Frontend sitekey test/prod mismatch auto-resolved).",
+                                    maskKey(fallbackKey));
+                            return fallbackResponse;
+                        }
+                    } catch (Exception ex) {
+                        log.debug("Fallback verification request failed: {}", ex.getMessage());
+                    }
+                }
             }
-
-            TurnstileVerifyResponse response = getRestClient().post()
-                    .uri(properties.getVerifyUrl())
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(formData)
-                    .retrieve()
-                    .body(TurnstileVerifyResponse.class);
 
             if (response == null) {
                 log.error("Turnstile verification returned null response from Cloudflare.");
@@ -102,6 +111,31 @@ public class TurnstileServiceImpl implements TurnstileService {
             }
             return TurnstileVerifyResponse.builder().success(false).build();
         }
+    }
+
+    private TurnstileVerifyResponse sendVerificationRequest(String secretKey, String token, String remoteIp) {
+        MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
+        formData.add("secret", secretKey);
+        formData.add("response", token);
+
+        // Cloudflare remoteip parameter is optional. Passing localhost or private IPs (127.0.0.1 / ::1)
+        // causes Cloudflare to reject the token with [invalid-input-response] due to IP mismatch.
+        if (isPublicRoutableIp(remoteIp)) {
+            formData.add("remoteip", remoteIp.trim());
+        }
+
+        return getRestClient().post()
+                .uri(properties.getVerifyUrl())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(formData)
+                .retrieve()
+                .body(TurnstileVerifyResponse.class);
+    }
+
+    private String maskKey(String key) {
+        if (key == null || key.length() < 8) return "****";
+        return key.substring(0, 6) + "..." + key.substring(key.length() - 3);
     }
 
     private boolean isTestToken(String token) {

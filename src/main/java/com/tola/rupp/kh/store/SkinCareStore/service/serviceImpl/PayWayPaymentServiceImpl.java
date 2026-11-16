@@ -2,16 +2,15 @@ package com.tola.rupp.kh.store.SkinCareStore.service.serviceImpl;
 
 import com.tola.rupp.kh.store.SkinCareStore.Repository.OrderItemDetailRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.OrderRepository;
-import com.tola.rupp.kh.store.SkinCareStore.Repository.PayMentMethodRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.PaymentRepository;
 import com.tola.rupp.kh.store.SkinCareStore.Repository.ProductRepository;
 import com.tola.rupp.kh.store.SkinCareStore.audit.annotation.Auditable;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Order;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Payment;
-import com.tola.rupp.kh.store.SkinCareStore.common.entity.PaymentMethod;
 import com.tola.rupp.kh.store.SkinCareStore.common.entity.Product;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.AuditActions;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.OrderStatus;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentMethod;
 import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentStatus;
 import com.tola.rupp.kh.store.SkinCareStore.config.PayWayClient;
 import com.tola.rupp.kh.store.SkinCareStore.config.property.AbaPaywayProperties;
@@ -56,7 +55,6 @@ public class PayWayPaymentServiceImpl implements PayWayPaymentService {
     private final AbaPaywayProperties properties;
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
-    private final PayMentMethodRepository payMentMethodRepository;
     private final ProductRepository productRepository;
     private final GenerateCodeNumber generateCodeNumber;
     private final OrderItemDetailRepository orderItemDetailRepository;
@@ -144,6 +142,8 @@ public class PayWayPaymentServiceImpl implements PayWayPaymentService {
         payment.setOrder(order);
         payment.setGatewayTransactionId(tranId);
         payment.setAmount(amount);
+        PaymentMethod paymentMethod = request.paymentMethod() != null ? request.paymentMethod() : PaymentMethod.ABA;
+        payment.setPaymentMethod(paymentMethod);
         payment.setCurrency(currency);
         payment.setStatus(PaymentStatus.PENDING);
         paymentRepository.save(payment);
@@ -164,7 +164,7 @@ public class PayWayPaymentServiceImpl implements PayWayPaymentService {
             throw new IllegalStateException("Order has already been paid: " + order.getId());
         }
 
-        PaymentMethod paymentMethod = resolvePaymentMethod(request.paymentMethodId());
+        PaymentMethod paymentMethod = request.paymentMethod() != null ? request.paymentMethod() : PaymentMethod.ABA;
 
         BigDecimal amount = (order.getTotalAmount() != null) ? order.getTotalAmount() : request.amount();
         String amountStr = amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
@@ -241,9 +241,7 @@ public class PayWayPaymentServiceImpl implements PayWayPaymentService {
         payment.setOrder(order);
         payment.setGatewayTransactionId(tranId);
         payment.setAmount(amount);
-        if (paymentMethod != null) {
-            payment.setPaymentMethod(paymentMethod);
-        }
+        payment.setPaymentMethod(paymentMethod);
         payment.setCurrency(currency);
         payment.setStatus(PaymentStatus.PENDING);
         payment.setBakongMd5(qrString);
@@ -259,21 +257,6 @@ public class PayWayPaymentServiceImpl implements PayWayPaymentService {
                 rawResponse.checkoutQrUrl(),
                 rawResponse.status()
         );
-    }
-
-    private PaymentMethod resolvePaymentMethod(String paymentMethodIdStr) {
-        if (paymentMethodIdStr != null && !paymentMethodIdStr.isBlank()) {
-            try {
-                UUID paymentMethodId = UUID.fromString(paymentMethodIdStr);
-                return payMentMethodRepository.findById(paymentMethodId).orElse(null);
-            } catch (IllegalArgumentException ignored) {
-                log.debug("Payment method ID is not a valid UUID: {}", paymentMethodIdStr);
-            }
-        }
-        return payMentMethodRepository.findByPaymentMethod("ABA PayWay")
-                .or(() -> payMentMethodRepository.findByPaymentMethod("ABA"))
-                .or(() -> payMentMethodRepository.findByPaymentMethod("KHQR"))
-                .orElse(null);
     }
 
     @Override

@@ -104,16 +104,15 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public List<ReportOrderDto> getOrderReport() {
-        // 1. This now gets everything (User, Items, Product, Payment, Method) in ONE query
+        // 1. This now gets everything (User, Items, Product, Payment) in ONE query
         return orderRepository.findAllByOrderByCreatedAtDesc()
                 .stream()
                 .flatMap(order -> {
                     // 2. Access the payment directly from the 'order' object (No DB call here!)
                     Payment payment = order.getPayment();
-                    PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
 
                     return order.getOrderItemDetails().stream()
-                            .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
+                            .map(item -> reportOrderMapper.toDto(order, item, payment));
                 })
                 .toList();
     }
@@ -151,9 +150,8 @@ public class OrderServiceImpl implements OrderService {
                 .flatMap(
                         order -> {
                             Payment payment = order.getPayment();
-                            PaymentMethod paymentMethod = (payment != null) ? payment.getPaymentMethod() : null;
                             return order.getOrderItemDetails().stream()
-                                    .map(item -> reportOrderMapper.toDto(order, item, payment, paymentMethod));
+                                    .map(item -> reportOrderMapper.toDto(order, item, payment));
                         }
                 ).toList();
     }

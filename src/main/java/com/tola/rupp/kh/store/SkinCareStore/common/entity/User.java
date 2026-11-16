@@ -66,6 +66,9 @@ public class User extends BaseEntity implements UserDetails {
     @Column(name = "ip_address", length = 100)
     private String ipAddress;
 
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<Addresses> addresses = new ArrayList<>();
+
     @Column(name = "device_name", length = 255)
     private String deviceName;
 

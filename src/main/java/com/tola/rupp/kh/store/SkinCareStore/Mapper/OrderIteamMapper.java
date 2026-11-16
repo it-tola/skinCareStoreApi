@@ -39,6 +39,6 @@ public interface OrderIteamMapper {
     @Mapping(target = "paidAmount", source = "amount")
     @Mapping(target = "paymentStatus", source = "status")
     @Mapping(target = "paidDate", source = "paidAt")
-    @Mapping(target = "paymentMethodId", source = "paymentMethod.id")
+    @Mapping(target = "paymentMethod", source = "paymentMethod")
     PaymentResponse toPaymentResponse(Payment payment);
 }

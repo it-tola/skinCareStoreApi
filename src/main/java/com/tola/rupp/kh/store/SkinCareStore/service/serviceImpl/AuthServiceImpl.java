@@ -122,8 +122,8 @@ public class AuthServiceImpl implements AuthService {
         user.setIsActive(false);
 
         User savedUser = userRepository.save(user);
-        if (savedUser.getPhoneNumber() != null && !savedUser.getPhoneNumber().isBlank()) {
-            twilioOtpService.sendOtp(savedUser.getPhoneNumber());
+        if (savedUser.getEmail() != null && !savedUser.getEmail().isBlank()) {
+            emailOtpService.sendOtp(savedUser.getEmail());
         }
         return toAuthResponse(savedUser);
     }
@@ -194,11 +194,10 @@ public class AuthServiceImpl implements AuthService {
                 }
             }
 
-            // Dispatch MFA code via email or twilio
+            // Dispatch MFA code via email
             if (user.getEmail() != null && !user.getEmail().isBlank()) {
                 emailOtpService.sendOtp(user.getEmail());
-            }
-            if (user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) {
+            } else if (user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) {
                 twilioOtpService.sendOtp(user.getPhoneNumber());
             }
 
@@ -446,8 +445,15 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public String sendOtp(OtpRequest otpRequest) {
-        User user = userRepository.findByPhoneNumber(otpRequest.getPhoneNumber())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with phone number: " + otpRequest.getPhoneNumber()));
+        String identifier = otpRequest.getPhoneNumber() != null ? otpRequest.getPhoneNumber().trim() : "";
+        User user = userRepository.findByPhoneNumber(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with phone number or email: " + identifier));
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            emailOtpService.sendOtp(user.getEmail());
+            return "OTP sent to email: " + user.getEmail();
+        }
         return twilioOtpService.sendOtp(user.getPhoneNumber());
     }
 
@@ -460,8 +466,18 @@ public class AuthServiceImpl implements AuthService {
                 .or(() -> userRepository.findByEmail(identifier))
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with phone or email: " + identifier));
 
-        String phoneToVerify = user.getPhoneNumber() != null ? user.getPhoneNumber() : identifier;
-        if (!twilioOtpService.verifyOtp(phoneToVerify, otpVerifyRequest.getCode().trim())) {
+        String code = otpVerifyRequest.getCode().trim();
+        boolean verified = false;
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            verified = emailOtpService.verifyOtp(user.getEmail(), code);
+        }
+
+        if (!verified && user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) {
+            verified = twilioOtpService.verifyOtp(user.getPhoneNumber(), code);
+        }
+
+        if (!verified) {
             throw new BadCredentialsException("Invalid OTP code.");
         }
 

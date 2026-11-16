@@ -94,5 +94,4 @@ public class CategoryController {
                 .ok(SingleResponse
                         .success("Category is deleted successfully",response));
     }
-
 }

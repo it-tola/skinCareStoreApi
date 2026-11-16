@@ -1,10 +1,14 @@
 package com.tola.rupp.kh.store.SkinCareStore.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.tola.rupp.kh.store.SkinCareStore.common.enums.PaymentMethod;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record PayWayPurchaseRequest(
 
         @NotNull(message = "Order ID is required")
@@ -28,6 +32,7 @@ public record PayWayPurchaseRequest(
 
         String phone,
 
-        String paymentMethodId
+        @JsonAlias({"paymentMethodId", "payment_method", "payMethod"})
+        PaymentMethod paymentMethod
 ) {
 }
